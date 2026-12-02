@@ -207,10 +207,10 @@ dialog::backdrop{background:rgba(16,32,26,.45)}
             </div>
           </div>
 
-          <div class="card"><h3>Image, logo, icône</h3>
+          <div class="card"><h3>Image, logo, icône de la page</h3>
             <div class="drop">
               <div class="thumb" id="thumb">🧭</div>
-              <div class="dz" id="dz"><b>Image de la notification et de la page</b> · glisser un fichier ici ou choisir dans « Images et logos ». PNG ou JPEG ; recadrée en 2:1 (1200 × 600), 1 Mo au plus.
+              <div class="dz" id="dz"><b>Image de la page « Nouveau dans ATLAS »</b> · glisser un fichier ici ou choisir dans « Images et logos ». PNG ou JPEG ; recadrée en 2:1 (1200 × 600), 1 Mo au plus. La notification elle-même reste en texte seul.
                 <div class="acts"><button class="link" id="pickFile">Choisir un fichier</button><button class="link" id="pickLib">Images et logos</button><button class="link" id="noImage" hidden>Retirer l’image</button></div>
                 <input type="file" id="file" accept="image/png,image/jpeg" hidden></div>
             </div>
@@ -261,7 +261,7 @@ dialog::backdrop{background:rgba(16,32,26,.45)}
     <!-- Images et logos -->
     <section id="view-images" hidden>
       <h2 class="t">Images et logos</h2>
-      <div class="sub">Espace public d’ATLAS (Apple et Google téléchargent l’image), noms au hasard. PNG ou JPEG, 1 Mo au plus. Une image est recadrée en 2:1 ; un logo garde sa forme (PNG transparent conseillé).</div>
+      <div class="sub">Images de la page « Nouveau dans ATLAS ». Espace public d’ATLAS (l’app télécharge l’image), noms au hasard. PNG ou JPEG, 1 Mo au plus. Une image est recadrée en 2:1 ; un logo garde sa forme (PNG transparent conseillé).</div>
       <div class="btns" style="justify-content:flex-start;margin:0 0 14px">
         <button class="b dark" id="addImage">＋ Image</button><button class="b ghost" id="addLogo">＋ Logo</button>
         <input type="file" id="libFile" accept="image/png,image/jpeg" hidden>
@@ -440,7 +440,7 @@ function renderChecks(){
   list.push([over?'x':'',over?'Un texte dépasse sa limite (ou plus de 3 points)':'Titre et texte dans les limites']);
   if(points(draft.fr).length!==points(draft.en).length)list.push(['w','Pas le même nombre de points en français et en anglais']);
   const img=summary?.images.find(i=>i.url===draft.image);
-  if(draft.image)list.push(['',`Image ${img?.width&&img?.height?(img.width/img.height===2?'2:1':img.width+'×'+img.height):''}, ${img?Math.round(img.bytes/1024)+' Ko':'choisie'}`]);
+  if(draft.image)list.push(['',`Image de la page ${img?.width&&img?.height?(img.width/img.height===2?'2:1':img.width+'×'+img.height):''}, ${img?Math.round(img.bytes/1024)+' Ko':'choisie'}`]);
   if(draft.kind==='offer')list.push([draft.until&&new Date(parisToIso(draft.until))>new Date()?'':'x',draft.until?'Fin de l’offre : '+draft.until.replace('T',' à '):'Une offre a besoin d’une date de fin']);
   if(draft.when==='fixed')list.push([draft.fixedAt&&new Date(parisToIso(draft.fixedAt))>new Date()?'':'x',draft.fixedAt?'Envoi le '+draft.fixedAt.replace('T',' à ')+' (Paris)':'Choisir la date et l’heure']);
   list.push([draft.testedHash===hash()?'':'w',draft.testedHash===hash()?'Test envoyé sur ton téléphone'+(draft.testedAt?' · '+new Date(draft.testedAt).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):''):'Pas encore testé sur ton téléphone (dans cette version)']);
@@ -457,14 +457,12 @@ function renderPreview(){
   const scr=el('div',{className:'scr'});
   if(pvMode==='ios'){
     const nt=el('div',{className:'nt'},el('div',{className:'hd'},el('i',{textContent:'A'}),'ATLAS',el('span',{textContent:'maintenant'})));
-    const txt=el('div',{style:'flex:1'},el('b',{textContent:title}),el('p',{textContent:body}));
-    const r=el('div',{className:'r2'},txt);if(draft.image)r.append(el('div',{className:'im',style:`background-image:url("${draft.image}")`}));
-    nt.append(r);scr.append(el('div',{className:'lock'},el('div',{className:'clock',textContent:'9:41'}),nt));
-    $('pvCap').textContent=draft.image?'iPhone · image en vignette (avec l’extension de l’app)':'iPhone';
+    nt.append(el('div',{className:'r2'},el('div',{style:'flex:1'},el('b',{textContent:title}),el('p',{textContent:body}))));
+    scr.append(el('div',{className:'lock'},el('div',{className:'clock',textContent:'9:41'}),nt));
+    $('pvCap').textContent='iPhone · texte seul';
   }else if(pvMode==='android'){
     const n=el('div',{className:'n2'},el('div',{className:'hd'},el('i',{textContent:'A'}),'ATLAS · maintenant'),el('b',{textContent:title}),el('p',{textContent:body}));
-    if(draft.image)n.append(el('div',{className:'big',style:`background-image:url("${draft.image}")`}));
-    scr.append(el('div',{className:'and'},n));$('pvCap').textContent=draft.image?'Android · grande image':'Android';
+    scr.append(el('div',{className:'and'},n));$('pvCap').textContent='Android · texte seul';
   }else{
     const h=el('div',{className:'h',style:draft.image?`background-image:linear-gradient(rgba(0,0,0,.2),rgba(0,0,0,.2)),url("${draft.image}")`:''});
     if(!draft.image){const mk=el('div',{className:'mk'});if(draft.logo)mk.append(el('img',{src:draft.logo,alt:''}));else mk.textContent=ICONS.find(i=>i[0]===draft.icon)?.[1]??'🧭';h.append(mk);}
