@@ -1,0 +1,624 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<title>Admin des push · ATLAS</title>
+<link rel="icon" href="/assets/tampon.svg" type="image/svg+xml">
+<!-- Planche 52 (validée le 01/12/2026) : envoyer une push depuis atlas-carnet.fr.
+     Réservé au compte fondateur : le serveur le vérifie à chaque appel. -->
+<style>
+@font-face{font-family:"DM Serif Display";src:url("/assets/fonts/DMSerifDisplay-Regular.ttf") format("truetype");font-display:swap}
+:root{--bg:#F6F2EA;--paper:#FFFCF5;--card:#FFFDF8;--ink:#1E3A2C;--ink2:#4C5E52;--ink3:#6E7A70;--sage:#E4E8D6;--sage2:#C9D3BC;
+  --line:#E3DED0;--gold:#B08A3E;--gold2:#F1DFB4;--visited:#2F5D45;--red:#A2412F;
+  --serif:"DM Serif Display",Georgia,serif;--sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 var(--sans);-webkit-font-smoothing:antialiased}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+h1,h2,h3{font-weight:400;margin:0}
+[hidden]{display:none!important}
+/* Connexion */
+.login{min-height:100vh;display:grid;place-items:center;padding:24px}
+.login form{width:min(380px,100%);background:var(--card);border:1px solid var(--line);border-radius:18px;padding:28px}
+.login h1{font:400 30px var(--serif);margin-bottom:6px}
+.login p{color:var(--ink2);margin:0 0 18px}
+.lg{font:400 24px var(--serif);letter-spacing:.06em}
+/* Mise en page */
+.app{display:grid;grid-template-columns:210px 1fr;min-height:100vh}
+.side{background:var(--ink);color:#F3E6C8;padding:22px 16px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
+.side .lg{margin:0 6px 18px}
+.side button{display:flex;gap:10px;align-items:center;padding:10px;border-radius:10px;font:600 13.5px var(--sans);color:rgba(243,230,200,.75);background:none;border:0;text-align:left}
+.side button.on{background:rgba(255,255,255,.1);color:#fff}
+.side .me{margin-top:auto;font:500 12px/1.5 var(--sans);opacity:.75;padding:10px}
+.side .me button{padding:0;font-size:12px;text-decoration:underline;color:inherit}
+main{padding:26px 30px;min-width:0}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:26px;align-items:start}
+@media (max-width:1100px){.grid{grid-template-columns:1fr}.app{grid-template-columns:1fr}.side{position:static;height:auto;flex-direction:row;flex-wrap:wrap}.side .me{margin:0 0 0 auto}}
+h2.t{font:400 30px var(--serif);margin:0 0 4px}
+.sub{color:var(--ink3);font:500 13px var(--sans);margin-bottom:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin-bottom:14px}
+.card h3{font:700 11px var(--sans);letter-spacing:.12em;color:var(--ink3);margin:0 0 12px;text-transform:uppercase}
+.row{display:flex;gap:18px;flex-wrap:wrap}
+.row>div{flex:1;min-width:240px}
+.lbl{font:600 12px var(--sans);color:var(--ink2);display:flex;justify-content:space-between;margin-bottom:5px}
+.lbl small{font-weight:500;color:var(--ink3)}
+.lbl small.over{color:var(--red);font-weight:700}
+.in{width:100%;border:1.5px solid var(--line);border-radius:10px;background:#fff;padding:9px 11px;min-height:38px;outline:none}
+.in:focus{border-color:var(--ink)}
+textarea.in{resize:vertical;min-height:58px;line-height:1.4}
+.f{margin-bottom:10px}
+.seg{display:inline-flex;background:var(--sage);border-radius:10px;padding:3px;gap:3px}
+.seg button{padding:7px 14px;border-radius:8px;font:600 13px var(--sans);color:var(--ink2);background:none;border:0}
+.seg button.on{background:var(--ink);color:#F6F2EA}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{padding:6px 11px;border-radius:99px;border:1.5px solid var(--line);font:600 12px var(--sans);background:#fff}
+.chip.on{background:var(--ink);border-color:var(--ink);color:#F6F2EA}
+.tabs{display:flex;gap:4px;border-bottom:1.5px solid var(--line);margin-bottom:12px;align-items:center}
+.tabs button{padding:8px 12px;font:700 13px var(--sans);color:var(--ink3);background:none;border:0;border-bottom:2.5px solid transparent;margin-bottom:-1.5px}
+.tabs button.on{color:var(--ink);border-bottom-color:var(--gold)}
+.tabs .tr{margin-left:auto;color:var(--gold);font:600 12.5px var(--sans);background:none;border:0}
+.tabs .tr:disabled{opacity:.5}
+.drop{display:grid;grid-template-columns:150px 1fr;gap:14px;align-items:center}
+.thumb{height:100px;border-radius:12px;background:linear-gradient(150deg,#1E3A2C,#2F5D46 55%,#B08A3E) center/cover;position:relative;overflow:hidden;display:grid;place-items:center;color:#D6A957;font-size:40px}
+.dz{border:2px dashed var(--sage2);border-radius:12px;padding:12px;font:500 12.5px/1.45 var(--sans);color:var(--ink2);background:#fff}
+.dz.over{border-color:var(--gold);background:#FFF8E8}
+.dz b{color:var(--ink)}
+.dz .acts{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.link{background:none;border:0;padding:0;color:var(--visited);font-weight:700;text-decoration:underline}
+.icons{display:flex;gap:8px;margin-top:4px;flex-wrap:wrap}
+.icons button{width:40px;height:40px;border-radius:10px;border:1.5px solid var(--line);display:grid;place-items:center;font-size:19px;background:#fff;padding:0;overflow:hidden}
+.icons button.on{border-color:var(--gold);box-shadow:0 0 0 3px rgba(176,138,62,.18)}
+.icons img{width:30px;height:30px;object-fit:contain}
+.when{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media (max-width:700px){.when{grid-template-columns:1fr}}
+.opt{border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff;font:500 12px/1.4 var(--sans);color:var(--ink3);text-align:left}
+.opt b{display:block;color:var(--ink);font-size:13.5px}
+.opt.on{border-color:var(--ink);box-shadow:0 0 0 3px rgba(30,58,44,.1)}
+.opt input{margin-top:6px;width:100%;border:1px solid var(--line);border-radius:8px;padding:5px 7px;background:#fff}
+.btns{display:flex;gap:10px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}
+.b{height:42px;padding:0 18px;border-radius:12px;display:inline-flex;align-items:center;gap:8px;font:700 13.5px var(--sans);border:0}
+.b.ghost{border:1.5px solid var(--ink);color:var(--ink);background:none}
+.b.gold{background:var(--gold);color:#fff}
+.b.dark{background:var(--ink);color:#F6F2EA}
+.b:disabled{opacity:.5;cursor:not-allowed}
+.msg{margin-top:10px;font:600 13px var(--sans);color:var(--visited)}
+.msg.err{color:var(--red)}
+/* Colonne de droite */
+.stat{display:flex;justify-content:space-between;align-items:baseline;padding:7px 0;border-bottom:1px dashed var(--line);color:var(--ink2)}
+.stat b{font:400 20px var(--serif);color:var(--ink)}
+.quota{display:flex;gap:6px;margin:8px 0 4px}
+.quota i{flex:1;height:8px;border-radius:4px;background:var(--sage2)}
+.quota i.u{background:var(--gold)}
+.ok{font:500 12px/1.5 var(--sans);color:var(--ink2);margin:0;padding:0;list-style:none}
+.ok li{display:flex;gap:8px;padding:3px 0}
+.ok li:before{content:"✓";color:var(--visited);font-weight:700}
+.ok li.w:before{content:"!";color:var(--gold);font-weight:800}
+.ok li.x:before{content:"✕";color:var(--red)}
+table{width:100%;border-collapse:collapse;font:500 12.5px var(--sans)}
+th{text-align:left;font:700 10.5px var(--sans);letter-spacing:.1em;color:var(--ink3);text-transform:uppercase;padding:6px 8px;border-bottom:1.5px solid var(--line)}
+td{padding:9px 8px;border-bottom:1px solid var(--line);color:var(--ink2);vertical-align:top}
+td.title{color:var(--ink);font-weight:600}
+.pill{display:inline-block;padding:3px 8px;border-radius:99px;font:700 10.5px var(--sans);margin-bottom:3px}
+.pill.news{background:var(--sage);color:var(--ink)}.pill.offer{background:var(--gold2);color:#6B4F17}
+.pill.test{background:#EEE;color:#555}.pill.sched{background:#DCE6F0;color:#2E5D7A}.pill.cancel{background:#F3DDD7;color:var(--red)}
+/* Aperçus */
+.pv{display:flex;justify-content:center}
+.phone{width:270px;height:540px;border-radius:40px;background:#111;padding:9px;position:relative;box-shadow:0 24px 40px -24px rgba(0,0,0,.5)}
+.scr{position:absolute;inset:9px;border-radius:32px;overflow:hidden}
+.lock{background:radial-gradient(120% 70% at 30% 10%,#3F6B52,#1E3A2C 55%,#10201A);height:100%;color:#fff;font-family:-apple-system,"Segoe UI",sans-serif}
+.lock .clock{text-align:center;padding-top:48px;font:200 58px/1 -apple-system,"Segoe UI",sans-serif}
+.nt{position:absolute;left:7px;right:7px;top:170px;background:rgba(246,242,234,.92);color:#111;border-radius:17px;padding:9px 11px}
+.nt .hd{display:flex;gap:7px;align-items:center;font:700 11.5px sans-serif}
+.nt .hd i{width:19px;height:19px;border-radius:5px;background:#1E3A2C;color:#F3E6C8;display:grid;place-items:center;font:400 11px var(--serif);font-style:normal}
+.nt .hd span{margin-left:auto;font-weight:400;color:#666}
+.nt .r2{display:flex;gap:9px;margin-top:4px}
+.nt b{font:600 12px sans-serif;display:block}
+.nt p{margin:1px 0 0;font:400 11.5px/1.3 sans-serif}
+.nt .im{flex:0 0 44px;height:44px;border-radius:8px;background:center/cover}
+.and{background:#F1EFEA;height:100%;padding-top:36px;font-family:Roboto,sans-serif}
+.and .n2{margin:0 7px;background:#fff;border-radius:20px;padding:11px;color:#111;box-shadow:0 2px 6px rgba(0,0,0,.08)}
+.and .hd{display:flex;gap:6px;align-items:center;font:500 11px Roboto,sans-serif;color:#555}
+.and .hd i{width:17px;height:17px;border-radius:50%;background:#1E3A2C;color:#F3E6C8;display:grid;place-items:center;font:400 10px var(--serif);font-style:normal}
+.and b{display:block;font:500 13px Roboto,sans-serif;margin-top:6px}
+.and p{margin:2px 0 8px;font:400 12px/1.35 Roboto,sans-serif;color:#444}
+.and .big{height:118px;border-radius:12px;background:center/cover}
+.inapp{background:var(--paper);height:100%;overflow:auto}
+.inapp .h{height:210px;background:linear-gradient(150deg,#1E3A2C,#2F5D46 55%,#B08A3E) center/cover;position:relative;padding:0 16px 14px;display:flex;flex-direction:column;justify-content:flex-end;color:#F3E6C8}
+.inapp .h .mk{position:absolute;right:14px;top:46px;font-size:54px;color:#D6A957}
+.inapp .h .mk img{width:70px;height:70px;object-fit:contain}
+.inapp .k{font:700 9px var(--sans);letter-spacing:.14em;color:#D6A957}
+.inapp h4{font:400 22px/1.08 var(--serif);margin:5px 0 0}
+.inapp .bd{padding:12px 16px;font:500 11.5px/1.5 var(--sans);color:var(--ink2)}
+.inapp .pt:before{content:"✓ ";color:var(--gold);font-weight:700}
+.inapp .cta{margin:10px 16px 0;height:40px;border-radius:12px;background:var(--ink);color:#F6F2EA;display:grid;place-items:center;font:700 12.5px var(--sans)}
+.pvcap{text-align:center;font:600 12px var(--sans);color:var(--ink2);margin-top:8px}
+/* Bibliothèque */
+.lib{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.lib figure{margin:0;background:var(--card);border:1.5px solid var(--line);border-radius:12px;overflow:hidden}
+.lib figure.pick{cursor:pointer}.lib figure.pick:hover{border-color:var(--gold)}
+.lib .im{height:96px;background:#EFEBE2 center/contain no-repeat}
+.lib .im.cover{background-size:cover}
+.lib figcaption{padding:7px 9px;font:500 11.5px var(--sans);color:var(--ink3);display:flex;justify-content:space-between;gap:6px}
+dialog{border:0;border-radius:18px;padding:20px;max-width:760px;width:92vw;background:var(--bg)}
+dialog::backdrop{background:rgba(16,32,26,.45)}
+</style></head>
+<body>
+
+<section class="login" id="login" hidden>
+  <form id="loginForm" autocomplete="on">
+    <div class="lg">ATLAS</div>
+    <h1 style="margin-top:14px">Admin des push</h1>
+    <p id="loginHint">Réservé au compte fondateur. Un code à 6 chiffres t’est envoyé par e-mail.</p>
+    <div class="f" id="emailRow"><div class="lbl">E-mail</div><input class="in" id="email" type="email" autocomplete="email" required></div>
+    <div class="f" id="codeRow" hidden><div class="lbl">Code reçu</div><input class="in" id="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6"></div>
+    <button class="b dark" id="loginBtn" style="width:100%;justify-content:center">Recevoir un code</button>
+    <div class="msg" id="loginMsg"></div>
+  </form>
+</section>
+
+<div class="app" id="app" hidden>
+  <nav class="side" aria-label="Admin">
+    <div class="lg">ATLAS</div>
+    <button data-view="send" class="on">✉ Nouvel envoi</button>
+    <button data-view="history">◷ Historique</button>
+    <button data-view="images">▦ Images et logos</button>
+    <div class="me">Connecté : compte fondateur<br><button id="logout">Se déconnecter</button></div>
+  </nav>
+  <main>
+    <!-- Nouvel envoi -->
+    <section id="view-send">
+      <div class="grid">
+        <div>
+          <h2 class="t">Nouvel envoi</h2>
+          <div class="sub" id="draftInfo">Brouillon enregistré automatiquement</div>
+
+          <div class="card"><h3>Type et cible</h3>
+            <div class="row">
+              <div><div class="lbl">Type</div>
+                <div class="seg" id="kind"><button data-v="news" class="on">Nouveauté</button><button data-v="offer">Offre</button></div></div>
+              <div><div class="lbl">Envoyer à <small id="audCount"></small></div>
+                <div class="chips" id="audience">
+                  <button class="chip on" data-v="all">Tous</button><button class="chip" data-v="free">Gratuits</button>
+                  <button class="chip" data-v="lifetime">Carnet à vie</button><button class="chip" data-v="plus">Voyage Plus</button></div></div>
+            </div>
+            <div class="row" id="offerRow" hidden style="margin-top:12px">
+              <div><div class="lbl">Offre</div>
+                <select class="in" id="offer"><option value="lifetime">Carnet à vie</option><option value="plusYearly">Voyage Plus · annuel</option><option value="plusMonthly">Voyage Plus · mensuel</option></select></div>
+              <div><div class="lbl">Fin de l’offre <small>heure de Paris</small></div><input class="in" id="until" type="datetime-local"></div>
+            </div>
+            <p class="sub" id="offerNote" hidden style="margin:10px 0 0">Une offre ne part pas à qui a déjà la formule. La promotion elle-même se crée dans les stores.</p>
+          </div>
+
+          <div class="card"><h3>Message</h3>
+            <div class="tabs" id="langTabs">
+              <button data-l="fr" class="on">🇫🇷 Français <span data-ok="fr"></span></button>
+              <button data-l="en">🇬🇧 English <span data-ok="en"></span></button>
+              <button class="tr" id="translate">✦ Proposer la traduction</button>
+            </div>
+            <div class="f"><div class="lbl">Titre <small data-count="title">0 / 80</small></div><input class="in" id="title" maxlength="80"></div>
+            <div class="f"><div class="lbl">Texte <small data-count="body">0 / 180</small></div><textarea class="in" id="body" maxlength="180" rows="2"></textarea></div>
+            <div class="row">
+              <div><div class="lbl">Points de la page <small>3 au plus, un par ligne</small></div><textarea class="in" id="points" rows="3"></textarea></div>
+              <div><div class="lbl">Bouton <small data-count="cta">0 / 30</small></div><input class="in" id="cta" maxlength="30">
+                <div class="lbl" style="margin-top:10px">Ouvre</div>
+                <div class="chips" id="target">
+                  <button class="chip" data-v="home">Accueil</button><button class="chip on" data-v="assistant">Assistant</button>
+                  <button class="chip" data-v="wishes">Envies</button><button class="chip" data-v="stats">Stats</button>
+                  <button class="chip" data-v="passport">Passeport</button><button class="chip" data-v="offers">Formules</button></div></div>
+            </div>
+          </div>
+
+          <div class="card"><h3>Image, logo, icône</h3>
+            <div class="drop">
+              <div class="thumb" id="thumb">🧭</div>
+              <div class="dz" id="dz"><b>Image de la notification et de la page</b> · glisser un fichier ici ou choisir dans « Images et logos ». PNG ou JPEG ; recadrée en 2:1 (1200 × 600), 1 Mo au plus.
+                <div class="acts"><button class="link" id="pickFile">Choisir un fichier</button><button class="link" id="pickLib">Images et logos</button><button class="link" id="noImage" hidden>Retirer l’image</button></div>
+                <input type="file" id="file" accept="image/png,image/jpeg" hidden></div>
+            </div>
+            <div class="lbl" style="margin-top:12px">Icône de la page (si pas d’image)</div>
+            <div class="icons" id="icons"></div>
+          </div>
+
+          <div class="card"><h3>Quand</h3>
+            <div class="when" id="when">
+              <button class="opt" data-v="now"><b>Maintenant</b>Part tout de suite, pour tout le monde</button>
+              <button class="opt on" data-v="local"><b id="localLabel">Un jour · 10:00</b>À 10 h, heure du téléphone, dans chaque pays<input type="date" id="localDate"></button>
+              <button class="opt" data-v="fixed"><b>Date et heure fixes</b>Même instant partout (heure de Paris)<input type="datetime-local" id="fixedAt"></button>
+            </div>
+            <div class="btns">
+              <button class="b ghost" id="testBtn">Envoyer un test sur mon téléphone</button>
+              <button class="b gold" id="sendBtn">Programmer l’envoi</button>
+            </div>
+            <div class="msg" id="sendMsg"></div>
+          </div>
+        </div>
+
+        <aside>
+          <div class="card"><h3>Ce mois-ci</h3>
+            <div style="font:500 12.5px var(--sans);color:var(--ink2)" id="quotaText">Envois : …</div>
+            <div class="quota" id="quota"><i></i><i></i></div>
+            <div class="stat"><span>Téléphones avec accord</span><b id="nTotal">–</b></div>
+            <div class="stat"><span>dont français</span><b id="nFr">–</b></div>
+            <div class="stat" style="border:0"><span>dont anglais</span><b id="nEn">–</b></div>
+          </div>
+          <div class="card"><h3>Avant d’envoyer</h3><ul class="ok" id="checks"></ul></div>
+          <div class="card"><h3>Aperçus</h3>
+            <div class="seg" id="pvTabs" style="margin-bottom:12px"><button data-v="ios" class="on">iPhone</button><button data-v="android">Android</button><button data-v="app">Dans l’app</button></div>
+            <div class="pv" id="pv"></div>
+            <div class="pvcap" id="pvCap"></div>
+          </div>
+          <div class="card"><h3>Derniers envois</h3><div id="recent"></div></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Historique -->
+    <section id="view-history" hidden>
+      <h2 class="t">Historique</h2>
+      <div class="sub">Envoyées, ouvertes (l’app signale seulement l’ouverture, sans compte ni téléphone). Un envoi programmé s’annule tant qu’il n’est pas parti.</div>
+      <div class="card"><div id="history"></div></div>
+    </section>
+
+    <!-- Images et logos -->
+    <section id="view-images" hidden>
+      <h2 class="t">Images et logos</h2>
+      <div class="sub">Espace public d’ATLAS (Apple et Google téléchargent l’image), noms au hasard. PNG ou JPEG, 1 Mo au plus. Une image est recadrée en 2:1 ; un logo garde sa forme (PNG transparent conseillé).</div>
+      <div class="btns" style="justify-content:flex-start;margin:0 0 14px">
+        <button class="b dark" id="addImage">＋ Image</button><button class="b ghost" id="addLogo">＋ Logo</button>
+        <input type="file" id="libFile" accept="image/png,image/jpeg" hidden>
+      </div>
+      <div class="msg" id="libMsg"></div>
+      <div class="lib" id="lib"></div>
+    </section>
+  </main>
+</div>
+
+<dialog id="picker"><h2 class="t" id="pickerTitle" style="font-size:24px">Images et logos</h2><div class="sub">Toucher pour choisir.</div>
+  <div class="lib" id="pickerLib"></div><div class="btns"><button class="b ghost" id="pickerClose">Fermer</button></div></dialog>
+
+<script>
+'use strict';
+const SUPABASE='https://bqezhjootndyrumslhyp.supabase.co';
+const KEY='sb_publishable_Byy-ZEJ_5WFbvU8tbtZHiw_Zqe_yUPE';
+const API=SUPABASE+'/functions/v1/atlas-api';
+const ICONS=[['compass','🧭'],['plane','✈️'],['map','🗺️'],['suitcase','🧳'],['camera','📷'],['sparkle','✦'],['gift','🎁']];
+const AUD={all:'Tous',free:'Gratuits',lifetime:'Carnet à vie',plus:'Voyage Plus',founder:'Fondateur'};
+const $=id=>document.getElementById(id);
+const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);for(const k of kids)if(k!=null)e.append(k);return e;};
+const fmt=n=>new Intl.NumberFormat('fr-FR').format(n);
+
+/* ---------- Session (sessionStorage : rien ne reste après fermeture) ---------- */
+let session=JSON.parse(sessionStorage.getItem('atlas.admin')||'null');
+const saveSession=s=>{session=s;s?sessionStorage.setItem('atlas.admin',JSON.stringify(s)):sessionStorage.removeItem('atlas.admin');};
+async function auth(path,body){
+  const r=await fetch(SUPABASE+'/auth/v1/'+path,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const data=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(data.msg||data.error_description||data.message||'Connexion impossible.');
+  return data;
+}
+async function token(){
+  if(!session)throw new Error('Session terminée.');
+  if(Date.now()>session.expires-60000){
+    const d=await auth('token?grant_type=refresh_token',{refresh_token:session.refresh});
+    saveSession({access:d.access_token,refresh:d.refresh_token,expires:Date.now()+d.expires_in*1000});
+  }
+  return session.access;
+}
+async function api(path,{method='GET',body}={}){
+  const r=await fetch(API+path,{method,headers:{Authorization:'Bearer '+await token(),'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
+  const data=await r.json().catch(()=>({}));
+  if(r.status===401){saveSession(null);showLogin('Session expirée : reconnecte-toi.');throw new Error('Session expirée.');}
+  if(!r.ok)throw new Error(data.message||'Le service ATLAS ne répond pas.');
+  return data;
+}
+
+let pendingEmail='';
+$('loginForm').addEventListener('submit',async e=>{
+  e.preventDefault();const m=$('loginMsg');m.className='msg';m.textContent='';
+  try{
+    if(!pendingEmail){
+      pendingEmail=$('email').value.trim();
+      await auth('otp',{email:pendingEmail,create_user:false});
+      $('codeRow').hidden=false;$('emailRow').hidden=true;$('loginBtn').textContent='Se connecter';
+      $('loginHint').textContent='Code envoyé à '+pendingEmail+'.';$('code').focus();
+    }else{
+      const d=await auth('verify',{type:'email',email:pendingEmail,token:$('code').value.trim()});
+      saveSession({access:d.access_token,refresh:d.refresh_token,expires:Date.now()+d.expires_in*1000});
+      await start();
+    }
+  }catch(err){m.className='msg err';m.textContent=err.message;if(!session&&$('codeRow').hidden)pendingEmail='';}
+});
+function showLogin(text){
+  $('app').hidden=true;$('login').hidden=false;pendingEmail='';
+  $('codeRow').hidden=true;$('emailRow').hidden=false;$('loginBtn').textContent='Recevoir un code';
+  $('loginMsg').className=text?'msg err':'msg';$('loginMsg').textContent=text||'';
+}
+$('logout').onclick=async()=>{try{await fetch(SUPABASE+'/auth/v1/logout',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+session?.access}});}catch{}saveSession(null);showLogin();};
+
+/* ---------- Brouillon ---------- */
+const blank=()=>({kind:'news',audience:'all',offer:'lifetime',until:'',target:'assistant',
+  fr:{title:'',body:'',points:'',cta:''},en:{title:'',body:'',points:'',cta:''},
+  image:'',logo:'',icon:'compass',when:'local',localDate:'',fixedAt:'',testedHash:'',savedAt:0});
+let draft=Object.assign(blank(),JSON.parse(localStorage.getItem('atlas.admin.draft')||'{}'));
+let lang='fr',summary=null;
+const hash=()=>JSON.stringify([draft.kind,draft.audience,draft.offer,draft.until,draft.target,draft.fr,draft.en,draft.image,draft.logo,draft.icon]);
+function save(){draft.savedAt=Date.now();localStorage.setItem('atlas.admin.draft',JSON.stringify(draft));render();}
+
+/* Heure de Paris → instant (pour « date fixe » et la fin d'une offre). */
+function parisToIso(local){
+  if(!local)return '';
+  const [d,t]=local.split('T');const [y,mo,da]=d.split('-').map(Number);const [h,mi]=t.split(':').map(Number);
+  const guess=Date.UTC(y,mo-1,da,h,mi);
+  const parts=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Paris',hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).formatToParts(new Date(guess)).map(p=>[p.type,p.value]));
+  const shown=Date.UTC(+parts.year,+parts.month-1,+parts.day,+parts.hour,+parts.minute);
+  return new Date(guess-(shown-guess)).toISOString();
+}
+const points=t=>t.points.split('\n').map(s=>s.trim()).filter(Boolean);
+function payload(){
+  const texts=l=>({title:draft[l].title.trim(),body:draft[l].body.trim(),points:points(draft[l]),cta:draft[l].cta.trim()});
+  const p={kind:draft.kind,audience:draft.audience,target:draft.target,fr:texts('fr'),en:texts('en')};
+  if(draft.kind==='offer'){p.offer=draft.offer;p.until=parisToIso(draft.until);}
+  if(draft.image)p.image=draft.image;
+  else{if(draft.logo)p.logo=draft.logo;else p.icon=draft.icon;}
+  return p;
+}
+function nextDay(){const d=new Date(Date.now()+86400000);return d.toISOString().slice(0,10);}
+
+/* ---------- Rendu ---------- */
+function setOn(container,attr,value){for(const b of $(container).querySelectorAll('['+attr+']'))b.classList.toggle('on',b.getAttribute(attr)===value);}
+function render(){
+  setOn('kind','data-v',draft.kind);setOn('audience','data-v',draft.audience);setOn('target','data-v',draft.target);
+  setOn('when','data-v',draft.when);setOn('langTabs','data-l',lang);
+  $('offerRow').hidden=$('offerNote').hidden=draft.kind!=='offer';
+  $('offer').value=draft.offer;$('until').value=draft.until;
+  const t=draft[lang];
+  for(const k of ['title','body','cta'])if(document.activeElement!==$(k))$(k).value=t[k];
+  if(document.activeElement!==$('points'))$('points').value=t.points;
+  for(const [k,max] of [['title',80],['body',180],['cta',30]]){const c=document.querySelector(`[data-count="${k}"]`);c.textContent=`${t[k].length} / ${max}`;c.classList.toggle('over',t[k].length>max);}
+  for(const l of ['fr','en'])document.querySelector(`[data-ok="${l}"]`).textContent=draft[l].title.trim()&&draft[l].body.trim()?'✓':'';
+  $('translate').textContent=lang==='fr'?'✦ Proposer la traduction anglaise':'✦ Proposer la traduction française';
+  // Image ou icône
+  const th=$('thumb');th.style.backgroundImage=draft.image?`url("${draft.image}")`:'';th.textContent='';
+  if(!draft.image){if(draft.logo)th.append(el('img',{src:draft.logo,alt:'',style:'width:70px;height:70px;object-fit:contain'}));else th.textContent=ICONS.find(i=>i[0]===draft.icon)?.[1]??'🧭';}
+  $('noImage').hidden=!draft.image;
+  const icons=$('icons');icons.replaceChildren();
+  for(const [name,glyph] of ICONS)icons.append(el('button',{className:!draft.logo&&draft.icon===name?'on':'',textContent:glyph,title:name,onclick:()=>{draft.icon=name;draft.logo='';save();}}));
+  const plus=el('button',{className:draft.logo?'on':'',title:'Logo de « Images et logos »',onclick:()=>openPicker('logo')});
+  if(draft.logo)plus.append(el('img',{src:draft.logo,alt:''}));else plus.textContent='+';
+  icons.append(plus);
+  // Quand
+  if(!draft.localDate)draft.localDate=nextDay();
+  $('localDate').value=draft.localDate;$('fixedAt').value=draft.fixedAt;
+  const ld=new Date(draft.localDate+'T12:00:00Z');
+  $('localLabel').textContent=isNaN(ld)?'Un jour · 10:00':new Intl.DateTimeFormat('fr-FR',{weekday:'long',day:'numeric',month:'short',timeZone:'UTC'}).format(ld).replace(/^./,c=>c.toUpperCase())+' · 10:00';
+  $('sendBtn').textContent=draft.when==='now'?'Envoyer maintenant':'Programmer l’envoi';
+  $('draftInfo').textContent=draft.savedAt?'Brouillon enregistré automatiquement · '+new Date(draft.savedAt).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):'Brouillon enregistré automatiquement';
+  renderSummary();renderChecks();renderPreview();
+}
+function renderSummary(){
+  if(!summary)return;
+  const d=summary.devices;
+  $('audCount').textContent=fmt(d.audiences[draft.audience]??0)+' téléphones';
+  $('nTotal').textContent=fmt(d.total);$('nFr').textContent=fmt(d.fr);$('nEn').textContent=fmt(d.en);
+  $('quotaText').textContent=`Envois : ${summary.month.used} sur ${summary.month.limit}`;
+  const q=$('quota');q.replaceChildren();for(let i=0;i<summary.month.limit;i++)q.append(el('i',{className:i<summary.month.used?'u':''}));
+  $('recent').replaceChildren(table(summary.campaigns.slice(0,5),false));
+  $('history').replaceChildren(table(summary.campaigns,true));
+  renderLibrary();
+}
+function statusPill(c){
+  if(c.status==='cancelled')return el('span',{className:'pill cancel',textContent:'Annulé'});
+  if(c.status==='scheduled')return el('span',{className:'pill sched',textContent:'Programmé'});
+  if(c.kind==='test')return el('span',{className:'pill test',textContent:'Test'});
+  return el('span',{className:'pill '+(c.kind==='offer'?'offer':'news'),textContent:c.kind==='offer'?'Offre':(c.status==='sending'?'En cours':'Nouveauté')});
+}
+function when(c){
+  if(c.mode==='local'&&c.local_date)return new Intl.DateTimeFormat('fr-FR',{day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(c.local_date+'T12:00:00Z'))+' · 10 h locale';
+  const d=new Date(c.send_at||c.created_at);
+  return d.toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Paris'});
+}
+function table(rows,full){
+  if(!rows.length)return el('div',{className:'sub',textContent:'Aucun envoi pour l’instant.'});
+  const head=full?['Envoi','Cible','Quand','Envoyées','Ouvertes','']:['Envoi','Envoyées','Ouvertes'];
+  const t=el('table',{},el('thead',{},el('tr',{},...head.map(h=>el('th',{textContent:h})))));
+  const body=el('tbody');
+  for(const c of rows){
+    const opened=c.status==='scheduled'||c.status==='cancelled'?'—':(c.sent?Math.round(100*c.opened/c.sent)+' %':'—');
+    const sent=c.status==='scheduled'?when(c).split(' ·')[0]:fmt(c.sent);
+    const cells=[el('td',{className:'title'},statusPill(c),el('div',{textContent:c.title_fr}))];
+    if(full)cells.push(el('td',{textContent:AUD[c.audience]??c.audience}),el('td',{textContent:when(c)}));
+    cells.push(el('td',{textContent:full?fmt(c.sent):sent}),el('td',{textContent:opened+(full&&c.sent&&opened!=='—'?` (${fmt(c.opened)})`:'')}));
+    if(full)cells.push(el('td',{},c.status==='scheduled'?el('button',{className:'link',textContent:'Annuler',onclick:()=>cancel(c)}):null));
+    body.append(el('tr',{},...cells));
+  }
+  t.append(body);return t;
+}
+function renderChecks(){
+  const list=[],p=payload();
+  const filled=l=>p[l].title&&p[l].body;
+  list.push([filled('fr')&&filled('en')?'':'x',filled('fr')&&filled('en')?'Français et anglais remplis':'Titre et texte manquants en '+(!filled('fr')?'français':'anglais')]);
+  const over=['fr','en'].some(l=>draft[l].title.length>80||draft[l].body.length>180||draft[l].cta.length>30||points(draft[l]).length>3||points(draft[l]).some(x=>x.length>80));
+  list.push([over?'x':'',over?'Un texte dépasse sa limite (ou plus de 3 points)':'Titre et texte dans les limites']);
+  if(points(draft.fr).length!==points(draft.en).length)list.push(['w','Pas le même nombre de points en français et en anglais']);
+  const img=summary?.images.find(i=>i.url===draft.image);
+  if(draft.image)list.push(['',`Image ${img?.width&&img?.height?(img.width/img.height===2?'2:1':img.width+'×'+img.height):''}, ${img?Math.round(img.bytes/1024)+' Ko':'choisie'}`]);
+  if(draft.kind==='offer')list.push([draft.until&&new Date(parisToIso(draft.until))>new Date()?'':'x',draft.until?'Fin de l’offre : '+draft.until.replace('T',' à '):'Une offre a besoin d’une date de fin']);
+  if(draft.when==='fixed')list.push([draft.fixedAt&&new Date(parisToIso(draft.fixedAt))>new Date()?'':'x',draft.fixedAt?'Envoi le '+draft.fixedAt.replace('T',' à ')+' (Paris)':'Choisir la date et l’heure']);
+  list.push([draft.testedHash===hash()?'':'w',draft.testedHash===hash()?'Test envoyé sur ton téléphone'+(draft.testedAt?' · '+new Date(draft.testedAt).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):''):'Pas encore testé sur ton téléphone (dans cette version)']);
+  if(summary&&summary.month.used>=summary.month.limit)list.push(['x','Déjà '+summary.month.limit+' envois ce mois-ci']);
+  $('checks').replaceChildren(...list.map(([c,t])=>el('li',{className:c,textContent:t})));
+  const blocking=list.some(([c])=>c==='x');
+  $('sendBtn').disabled=blocking;
+  $('testBtn').disabled=!(filled('fr')&&filled('en'))||over;
+}
+let pvMode='ios';
+function renderPreview(){
+  setOn('pvTabs','data-v',pvMode);
+  const t=draft[lang],title=t.title||'Titre de la notification',body=t.body||'Texte de la notification';
+  const scr=el('div',{className:'scr'});
+  if(pvMode==='ios'){
+    const nt=el('div',{className:'nt'},el('div',{className:'hd'},el('i',{textContent:'A'}),'ATLAS',el('span',{textContent:'maintenant'})));
+    const txt=el('div',{style:'flex:1'},el('b',{textContent:title}),el('p',{textContent:body}));
+    const r=el('div',{className:'r2'},txt);if(draft.image)r.append(el('div',{className:'im',style:`background-image:url("${draft.image}")`}));
+    nt.append(r);scr.append(el('div',{className:'lock'},el('div',{className:'clock',textContent:'9:41'}),nt));
+    $('pvCap').textContent=draft.image?'iPhone · image en vignette (avec l’extension de l’app)':'iPhone';
+  }else if(pvMode==='android'){
+    const n=el('div',{className:'n2'},el('div',{className:'hd'},el('i',{textContent:'A'}),'ATLAS · maintenant'),el('b',{textContent:title}),el('p',{textContent:body}));
+    if(draft.image)n.append(el('div',{className:'big',style:`background-image:url("${draft.image}")`}));
+    scr.append(el('div',{className:'and'},n));$('pvCap').textContent=draft.image?'Android · grande image':'Android';
+  }else{
+    const h=el('div',{className:'h',style:draft.image?`background-image:linear-gradient(rgba(0,0,0,.2),rgba(0,0,0,.2)),url("${draft.image}")`:''});
+    if(!draft.image){const mk=el('div',{className:'mk'});if(draft.logo)mk.append(el('img',{src:draft.logo,alt:''}));else mk.textContent=ICONS.find(i=>i[0]===draft.icon)?.[1]??'🧭';h.append(mk);}
+    h.append(el('div',{className:'k',textContent:draft.kind==='offer'?(lang==='fr'?'OFFRE':'OFFER'):(lang==='fr'?'NOUVEAU DANS ATLAS':'NEW IN ATLAS')}),el('h4',{textContent:title}));
+    const bd=el('div',{className:'bd'},el('div',{textContent:body,style:'margin-bottom:8px'}),...points(t).map(x=>el('div',{className:'pt',textContent:x})));
+    scr.append(el('div',{className:'inapp'},h,bd,el('div',{className:'cta',textContent:t.cta||(lang==='fr'?'C’est parti':'Get started')})));
+    $('pvCap').textContent='La page reprend l’image et les points';
+  }
+  $('pv').replaceChildren(el('div',{className:'phone'},scr));
+}
+
+/* ---------- Saisie ---------- */
+for(const [id,key] of [['kind','kind'],['audience','audience'],['target','target']])
+  $(id).addEventListener('click',e=>{const v=e.target.closest('[data-v]')?.dataset.v;if(v){draft[key]=v;if(key==='kind'&&v==='offer')draft.target='offers';save();}});
+$('when').addEventListener('click',e=>{if(e.target.tagName==='INPUT')return;const v=e.target.closest('[data-v]')?.dataset.v;if(v){draft.when=v;save();}});
+$('langTabs').addEventListener('click',e=>{const l=e.target.closest('[data-l]')?.dataset.l;if(l){lang=l;render();}});
+$('pvTabs').addEventListener('click',e=>{const v=e.target.closest('[data-v]')?.dataset.v;if(v){pvMode=v;renderPreview();}});
+for(const k of ['title','body','cta','points'])$(k).addEventListener('input',()=>{draft[lang][k]=$(k).value;save();});
+$('offer').onchange=()=>{draft.offer=$('offer').value;save();};
+$('until').onchange=()=>{draft.until=$('until').value;save();};
+$('localDate').onchange=()=>{draft.localDate=$('localDate').value;draft.when='local';save();};
+$('fixedAt').onchange=()=>{draft.fixedAt=$('fixedAt').value;draft.when='fixed';save();};
+for(const id of ['localDate','fixedAt'])$(id).onclick=e=>e.stopPropagation();
+$('noImage').onclick=()=>{draft.image='';save();};
+
+$('translate').onclick=async()=>{
+  const from=lang,to=lang==='fr'?'en':'fr',m=$('sendMsg');
+  if(!draft[from].title.trim()||!draft[from].body.trim()){m.className='msg err';m.textContent='Écrire d’abord le titre et le texte en '+(from==='fr'?'français':'anglais')+'.';return;}
+  if((draft[to].title||draft[to].body)&&!confirm('Remplacer le texte '+(to==='fr'?'français':'anglais')+' déjà écrit ?'))return;
+  $('translate').disabled=true;m.className='msg';m.textContent='Traduction en cours…';
+  try{
+    const r=await api('/v1/admin/push/translate',{method:'POST',body:{from,texts:{...draft[from],points:points(draft[from])}}});
+    draft[to]={title:r.texts.title,body:r.texts.body,points:r.texts.points.join('\n'),cta:r.texts.cta};
+    lang=to;m.textContent='Traduction proposée : relis-la avant d’envoyer.';save();
+  }catch(err){m.className='msg err';m.textContent=err.message;}
+  finally{$('translate').disabled=false;}
+};
+
+$('testBtn').onclick=async()=>{
+  const m=$('sendMsg');m.className='msg';m.textContent='Envoi du test…';
+  try{
+    const r=await api('/v1/admin/push/test',{method:'POST',body:{campaign:payload()}});
+    if(!r.targeted)throw new Error('Aucun téléphone du compte fondateur n’a activé « Offres et nouveautés ».');
+    draft.testedHash=hash();draft.testedAt=Date.now();
+    m.textContent=`Test envoyé : ${r.sent} sur ${r.targeted} téléphone(s).`;save();refresh();
+  }catch(err){m.className='msg err';m.textContent=err.message;}
+};
+$('sendBtn').onclick=async()=>{
+  const p=payload(),m=$('sendMsg');
+  const n=summary?.devices.audiences[draft.audience]??0;
+  const moment=draft.when==='now'?'maintenant':draft.when==='local'?$('localLabel').textContent+', heure de chaque téléphone':'le '+draft.fixedAt.replace('T',' à ')+' (Paris)';
+  if(!confirm(`${draft.kind==='offer'?'Offre':'Nouveauté'} « ${p.fr.title} »\nÀ : ${AUD[draft.audience]} (${fmt(n)} téléphones aujourd’hui)\nQuand : ${moment}\n\nCet envoi compte dans les ${summary?.month.limit??2} du mois. Confirmer ?`))return;
+  const when=draft.when==='now'?{mode:'now'}:draft.when==='local'?{mode:'local',date:draft.localDate}:{mode:'fixed',at:parisToIso(draft.fixedAt)};
+  $('sendBtn').disabled=true;m.className='msg';m.textContent='Envoi…';
+  try{
+    const r=await api('/v1/admin/push/campaigns',{method:'POST',body:{campaign:p,when}});
+    m.textContent=r.status==='scheduled'?'Envoi programmé. Annulable dans l’historique tant qu’il n’est pas parti.':`Envoyé : ${fmt(r.sent)} sur ${fmt(r.targeted)} téléphone(s).`;
+    const keep={image:draft.image,logo:draft.logo,icon:draft.icon};
+    draft=Object.assign(blank(),keep);save();refresh();
+  }catch(err){m.className='msg err';m.textContent=err.message;$('sendBtn').disabled=false;}
+};
+async function cancel(c){
+  if(!confirm(`Annuler « ${c.title_fr} » ?`))return;
+  try{await api(`/v1/admin/push/campaigns/${c.id}/cancel`,{method:'POST'});refresh();}catch(err){alert(err.message);}
+}
+
+/* ---------- Images ---------- */
+function load(file){return new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ko(new Error('Image illisible.'));i.src=URL.createObjectURL(file);});}
+const blob=(canvas,type,q)=>new Promise(ok=>canvas.toBlob(ok,type,q));
+/* Image : recadrée au centre en 2:1, 1200 × 600, JPEG. Logo : forme gardée, 512 px au plus, PNG. */
+async function prepare(file,kind){
+  if(!['image/png','image/jpeg'].includes(file.type))throw new Error('PNG ou JPEG seulement.');
+  const img=await load(file);const c=document.createElement('canvas'),x=c.getContext('2d');
+  if(kind==='image'){
+    const w=img.naturalWidth,h=img.naturalHeight,cw=Math.min(w,h*2),ch=cw/2;
+    c.width=1200;c.height=600;x.drawImage(img,(w-cw)/2,(h-ch)/2,cw,ch,0,0,1200,600);
+    for(const q of [.86,.78,.68]){const b=await blob(c,'image/jpeg',q);if(b.size<=1048576)return {blob:b,type:'image/jpeg',width:1200,height:600};}
+  }else{
+    const s=Math.min(1,512/Math.max(img.naturalWidth,img.naturalHeight));
+    c.width=Math.round(img.naturalWidth*s);c.height=Math.round(img.naturalHeight*s);x.drawImage(img,0,0,c.width,c.height);
+    const b=await blob(c,'image/png');if(b.size<=1048576)return {blob:b,type:'image/png',width:c.width,height:c.height};
+  }
+  throw new Error('Fichier trop lourd, même réduit (1 Mo au plus).');
+}
+async function upload(file,kind){
+  const p=await prepare(file,kind);
+  const u=await api('/v1/admin/push/images/upload',{method:'POST',body:{contentType:p.type}});
+  const put=await fetch(u.upload.url,{method:'PUT',headers:u.upload.headers,body:p.blob});
+  if(!put.ok)throw new Error('Le dépôt du fichier a échoué.');
+  return api('/v1/admin/push/images',{method:'POST',body:{path:u.path,kind,width:p.width,height:p.height}});
+}
+async function uploadForDraft(file){
+  const m=$('sendMsg');m.className='msg';m.textContent='Dépôt de l’image…';
+  try{const r=await upload(file,'image');draft.image=r.url;m.textContent='Image ajoutée.';save();refresh();}
+  catch(err){m.className='msg err';m.textContent=err.message;}
+}
+$('pickFile').onclick=()=>$('file').click();
+$('file').onchange=()=>{const f=$('file').files[0];$('file').value='';if(f)uploadForDraft(f);};
+const dz=$('dz');
+dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('over');});
+dz.addEventListener('dragleave',()=>dz.classList.remove('over'));
+dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('over');const f=e.dataTransfer.files[0];if(f)uploadForDraft(f);});
+$('pickLib').onclick=()=>openPicker('image');
+let libKind='image';
+$('addImage').onclick=()=>{libKind='image';$('libFile').click();};
+$('addLogo').onclick=()=>{libKind='logo';$('libFile').click();};
+$('libFile').onchange=async()=>{
+  const f=$('libFile').files[0];$('libFile').value='';if(!f)return;const m=$('libMsg');m.className='msg';m.textContent='Dépôt…';
+  try{await upload(f,libKind);m.textContent=libKind==='logo'?'Logo ajouté.':'Image ajoutée.';refresh();}catch(err){m.className='msg err';m.textContent=err.message;}
+};
+function card(i,onPick){
+  const f=el('figure',{className:onPick?'pick':''},el('div',{className:'im'+(i.kind==='image'?' cover':''),style:`background-image:url("${i.url}")`}),
+    el('figcaption',{},el('span',{textContent:(i.kind==='logo'?'Logo':'Image')+' · '+Math.round(i.bytes/1024)+' Ko'}),
+      onPick?null:el('button',{className:'link',textContent:'Retirer',onclick:async()=>{
+        if(!confirm('Retirer ce fichier ? Une push déjà reçue ne pourra plus l’afficher.'))return;
+        try{await api('/v1/admin/push/images/'+i.id,{method:'DELETE'});refresh();}catch(err){alert(err.message);}}})));
+  if(onPick)f.onclick=()=>onPick(i);
+  return f;
+}
+function renderLibrary(){
+  const items=summary?.images??[];
+  $('lib').replaceChildren(...(items.length?items.map(i=>card(i)):[el('div',{className:'sub',textContent:'Aucun fichier pour l’instant.'})]));
+}
+function openPicker(kind){
+  const items=(summary?.images??[]).filter(i=>i.kind===kind);
+  $('pickerTitle').textContent=kind==='logo'?'Choisir un logo':'Choisir une image';
+  $('pickerLib').replaceChildren(...(items.length?items.map(i=>card(i,pick=>{
+    if(kind==='logo'){draft.logo=pick.url;}else{draft.image=pick.url;}
+    $('picker').close();save();})):[el('div',{className:'sub',textContent:'Rien ici : en ajouter dans « Images et logos ».'})]));
+  $('picker').showModal();
+}
+$('pickerClose').onclick=()=>$('picker').close();
+
+/* ---------- Navigation ---------- */
+document.querySelector('.side').addEventListener('click',e=>{
+  const v=e.target.closest('[data-view]')?.dataset.view;if(!v)return;
+  for(const b of document.querySelectorAll('[data-view]'))b.classList.toggle('on',b.dataset.view===v);
+  for(const s of ['send','history','images'])$('view-'+s).hidden=s!==v;
+  refresh();
+});
+
+async function refresh(){
+  try{summary=await api('/v1/admin/push');render();}
+  catch(err){const m=$('sendMsg');m.className='msg err';m.textContent=err.message;}
+}
+async function start(){
+  try{
+    summary=await api('/v1/admin/push');
+    $('login').hidden=true;$('app').hidden=false;render();
+  }catch(err){
+    if(/fondateur/.test(err.message)){saveSession(null);showLogin('Ce compte n’est pas le compte fondateur.');}
+    else if(session)showLogin(err.message);
+  }
+}
+session?start():showLogin();
+</script>
+</body></html>
