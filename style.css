@@ -98,7 +98,7 @@ footer nav{display:flex;gap:18px;flex-wrap:wrap}footer a{text-decoration:none}fo
 .todo{background:#FFF2C6;color:#5A4410;border-radius:4px;padding:0 4px}
 /* Téléphone */
 @media (max-width:860px){
-  nav.main a:not(.dl){display:none}
+  nav.main a:not(.dl):not(.lang){display:none}
   .hero{grid-template-columns:1fr;padding-top:20px}
   .mapband .wrap{width:100%}
   .trio{height:360px;max-width:420px;margin:0 auto;width:100%}
