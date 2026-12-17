@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+<url><loc>https://atlas-carnet.fr/</loc><xhtml:link rel="alternate" hreflang="fr" href="https://atlas-carnet.fr/"/><xhtml:link rel="alternate" hreflang="en" href="https://atlas-carnet.fr/en/"/></url>
+<url><loc>https://atlas-carnet.fr/en/</loc><xhtml:link rel="alternate" hreflang="fr" href="https://atlas-carnet.fr/"/><xhtml:link rel="alternate" hreflang="en" href="https://atlas-carnet.fr/en/"/></url>
+<url><loc>https://atlas-carnet.fr/confidentialite/</loc><xhtml:link rel="alternate" hreflang="fr" href="https://atlas-carnet.fr/confidentialite/"/><xhtml:link rel="alternate" hreflang="en" href="https://atlas-carnet.fr/en/privacy/"/></url>
+<url><loc>https://atlas-carnet.fr/en/privacy/</loc><xhtml:link rel="alternate" hreflang="fr" href="https://atlas-carnet.fr/confidentialite/"/><xhtml:link rel="alternate" hreflang="en" href="https://atlas-carnet.fr/en/privacy/"/></url>
+<url><loc>https://atlas-carnet.fr/conditions/</loc><xhtml:link rel="alternate" hreflang="fr" href="https://atlas-carnet.fr/conditions/"/><xhtml:link rel="alternate" hreflang="en" href="https://atlas-carnet.fr/en/terms/"/></url>
+<url><loc>https://atlas-carnet.fr/en/terms/</loc><xhtml:link rel="alternate" hreflang="fr" href="https://atlas-carnet.fr/conditions/"/><xhtml:link rel="alternate" hreflang="en" href="https://atlas-carnet.fr/en/terms/"/></url>
+<url><loc>https://atlas-carnet.fr/support/</loc><xhtml:link rel="alternate" hreflang="fr" href="https://atlas-carnet.fr/support/"/><xhtml:link rel="alternate" hreflang="en" href="https://atlas-carnet.fr/en/support/"/></url>
+<url><loc>https://atlas-carnet.fr/en/support/</loc><xhtml:link rel="alternate" hreflang="fr" href="https://atlas-carnet.fr/support/"/><xhtml:link rel="alternate" hreflang="en" href="https://atlas-carnet.fr/en/support/"/></url>
+<url><loc>https://atlas-carnet.fr/suppression-compte/</loc><xhtml:link rel="alternate" hreflang="fr" href="https://atlas-carnet.fr/suppression-compte/"/><xhtml:link rel="alternate" hreflang="en" href="https://atlas-carnet.fr/en/delete-account/"/></url>
+<url><loc>https://atlas-carnet.fr/en/delete-account/</loc><xhtml:link rel="alternate" hreflang="fr" href="https://atlas-carnet.fr/suppression-compte/"/><xhtml:link rel="alternate" hreflang="en" href="https://atlas-carnet.fr/en/delete-account/"/></url>
+<url><loc>https://atlas-carnet.fr/mentions-legales/</loc><xhtml:link rel="alternate" hreflang="fr" href="https://atlas-carnet.fr/mentions-legales/"/><xhtml:link rel="alternate" hreflang="en" href="https://atlas-carnet.fr/en/legal-notice/"/></url>
+<url><loc>https://atlas-carnet.fr/en/legal-notice/</loc><xhtml:link rel="alternate" hreflang="fr" href="https://atlas-carnet.fr/mentions-legales/"/><xhtml:link rel="alternate" hreflang="en" href="https://atlas-carnet.fr/en/legal-notice/"/></url>
+</urlset>
