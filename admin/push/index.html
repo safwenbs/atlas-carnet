@@ -5,7 +5,8 @@
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <!-- Planche 52 (validée le 01/12/2026) : envoyer une push depuis atlas-carnet.fr.
      Réservé au compte fondateur : le serveur le vérifie à chaque appel.
-     Planche 58 (validée le 21/12/2026) : tableau de bord, première page de l'admin. -->
+     Planche 58 (validée le 21/12/2026) : tableau de bord, première page de l'admin.
+     Planche 59 (validée le 21/12/2026) : clients et formules. -->
 <style>
 @font-face{font-family:"DM Serif Display";src:url("/assets/fonts/DMSerifDisplay-Regular.ttf") format("truetype");font-display:swap}
 :root{--bg:#F6F2EA;--paper:#FFFCF5;--card:#FFFDF8;--ink:#1E3A2C;--ink2:#4C5E52;--ink3:#6E7A70;--sage:#E4E8D6;--sage2:#C9D3BC;
@@ -183,6 +184,29 @@ dialog::backdrop{background:rgba(16,32,26,.45)}
 .bars i{height:10px;border-radius:0 4px 4px 0;background:#2F5D45;display:block;min-width:2px}
 .bars span:last-child{text-align:right;color:var(--ink)}
 .empty{color:var(--ink3);font:500 13px var(--sans);padding:6px 0}
+/* Clients (planche 59) */
+.ctools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.ctools .in{flex:1 1 300px}
+.cchips{display:flex;gap:6px;flex-wrap:wrap;width:100%}
+.cchips .chip b{font-weight:700;margin-left:4px;opacity:.7}
+.ct{width:100%;border-collapse:collapse;font:500 13px var(--sans)}
+.ct th{font:700 10.5px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);text-align:left;padding:8px 10px;border-bottom:1.5px solid var(--line);cursor:pointer;white-space:nowrap}
+.ct td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
+.ct td small{display:block;color:var(--ink3);font-size:11.5px;margin-top:2px}
+.ct tbody tr{cursor:pointer}.ct tbody tr:hover td{background:#F7F4EC}.ct tr.sel td{background:#F1EEE3}
+.pill{font:700 11px var(--sans);padding:3px 9px;border-radius:99px;display:inline-block;white-space:nowrap}
+.p-plus{background:#DDEBDD;color:#24603F}.p-trial{background:#E2ECF3;color:#2E5D7A}.p-life{background:#F3E4C2;color:#7A5A1E}
+.p-end{background:#F5E1DC;color:#8A3E35}.p-free{background:#ECE9E1;color:#5E5A50}.p-tag{background:var(--ink);color:#F6F2EA;margin-left:4px}
+small.warn{color:#8A3E35!important}
+.pager{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;font:500 12.5px var(--sans);color:var(--ink3)}
+.cdetail{position:sticky;top:20px}
+.cdetail h4{font:400 24px var(--serif);margin:0}
+.cdetail .em{font:500 13px var(--sans);color:var(--ink2);margin:2px 0 12px;word-break:break-all}
+.dl{display:grid;grid-template-columns:120px 1fr;gap:7px 10px;font:500 13px var(--sans);margin:0}
+.dl dt{color:var(--ink3)}.dl dd{margin:0}
+.flags{font-size:20px;letter-spacing:2px;margin-top:10px;line-height:1.5}
+.cacts{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.cacts button,.cacts a{height:38px;border-radius:10px;border:1.5px solid var(--line);display:flex;align-items:center;padding:0 12px;font:600 13px var(--sans);background:#fff;color:var(--ink);text-decoration:none}
 .soon{font:500 12.5px/1.5 var(--sans);color:var(--ink2);background:#F6EBD0;border-radius:10px;padding:10px 12px}
 </style></head>
 <body>
@@ -203,6 +227,7 @@ dialog::backdrop{background:rgba(16,32,26,.45)}
   <nav class="side" aria-label="Admin">
     <div class="lg">ATLAS</div>
     <button data-view="stats" class="on">▤ Tableau de bord</button>
+    <button data-view="clients">👥 Clients</button>
     <button data-view="send">✉ Nouvel envoi</button>
     <button data-view="history">◷ Historique</button>
     <button data-view="images">▦ Images et logos</button>
@@ -229,6 +254,22 @@ dialog::backdrop{background:rgba(16,32,26,.45)}
           <div class="card"><h3>Pays les plus ajoutés <em>comptes</em></h3><div class="bars" id="countries"></div></div>
           <div class="card"><h3>Notes des stores</h3><div class="soon">Bientôt : notes et avis App Store, puis Google Play, avec les rapports des stores.</div></div>
         </aside>
+      </div>
+    </section>
+
+    <!-- Clients (planche 59) -->
+    <section id="view-clients" hidden>
+      <div class="dhead"><h2 class="t">Clients</h2><span class="sub" style="margin:0">Comptes ATLAS et leur formule · le contenu des carnets reste privé</span></div>
+      <div class="msg err" id="cMsg"></div>
+      <div class="dcols" style="grid-template-columns:minmax(0,1fr) 330px">
+        <div>
+          <div class="ctools"><input class="in" id="cSearch" type="search" placeholder="Rechercher un e-mail ou un prénom">
+            <button class="b ghost" id="cExport">⇩ Export CSV</button>
+            <div class="cchips" id="cChips"></div></div>
+          <div class="card" style="padding:6px 12px"><table class="ct"><thead id="cHead"></thead><tbody id="cBody"></tbody></table>
+            <div class="pager"><span id="cCount"></span><span><button class="link" id="cPrev">‹ Précédents</button> <button class="link" id="cNext">Suivants ›</button></span></div></div>
+        </div>
+        <div class="card cdetail" id="cDetail"><h3>Fiche client</h3><div class="empty">Touche un client pour voir sa fiche.</div></div>
       </div>
     </section>
 
@@ -668,8 +709,8 @@ $('pickerClose').onclick=()=>$('picker').close();
 document.querySelector('.side').addEventListener('click',e=>{
   const v=e.target.closest('[data-view]')?.dataset.view;if(!v)return;
   for(const b of document.querySelectorAll('[data-view]'))b.classList.toggle('on',b.dataset.view===v);
-  for(const s of ['stats','send','history','images'])$('view-'+s).hidden=s!==v;
-  v==='stats'?loadStats():refresh();
+  for(const s of ['stats','clients','send','history','images'])$('view-'+s).hidden=s!==v;
+  v==='stats'?loadStats():v==='clients'?loadClients():refresh();
 });
 
 async function refresh(){
@@ -772,6 +813,83 @@ function drawChart(days){
     tip.style.left=(e.clientX+14)+'px';tip.style.top=(e.clientY+14)+'px';};
   svg.onmouseleave=()=>{tip.hidden=true;};
 }
+/* ---------- Clients (planche 59) ---------- */
+let clients=[],cFilter='all',cSort={key:'created_at',dir:-1},cPage=0,cSelected=null;
+const PAGE=50;
+const day=iso=>iso?new Date(iso.length===10?iso+'T12:00:00':iso).toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'}):'—';
+function seenLabel(d){if(!d)return 'jamais';const n=Math.round((Date.parse(new Date().toISOString().slice(0,10))-Date.parse(d))/864e5);
+  return n<=0?'aujourd’hui':n===1?'hier':'il y a '+n+' j';}
+function plan(c){
+  const plus=c.plus_until&&Date.parse(c.plus_until)>Date.now();
+  if(plus){const name=PRODUCTS[c.plus_product]||'Voyage Plus';
+    if(c.plus_period==='trial')return {key:'trial',cls:'p-trial',label:'Essai '+name,end:c.plus_until,renews:c.plus_renews};
+    return {key:c.plus_renews?'plus':'ending',cls:c.plus_renews?'p-plus':'p-end',label:name,end:c.plus_until,renews:c.plus_renews};}
+  if(c.lifetime)return {key:'lifetime',cls:'p-life',label:'Carnet à vie',end:null};
+  return {key:'free',cls:'p-free',label:'Gratuit',end:null};
+}
+const FILTERS=[['all','Tous',()=>true],['free','Gratuits',p=>p.key==='free'],['plus','Voyage Plus',p=>['plus','ending','trial'].includes(p.key)],
+  ['trial','Essais',p=>p.key==='trial'],['lifetime','Carnet à vie',(p,c)=>c.lifetime],['ending','Sans renouvellement',p=>p.key==='ending'||(p.key==='trial'&&!p.renews)]];
+const COLS=[['email','Client'],['plan','Formule'],['end','Jusqu’au'],['created_at','Inscription'],['last_seen','Dernière ouverture'],['countries','Pays'],['phone','Téléphone']];
+function phoneLabel(c){return c.phone?.platform==='ios'?'iPhone':c.phone?.platform==='android'?'Android':'—';}
+async function loadClients(){
+  $('cMsg').textContent='';
+  try{clients=(await api('/v1/admin/clients')).clients||[];cPage=0;renderClients();}catch(err){$('cMsg').textContent=err.message;}
+}
+function visibleClients(){
+  const q=$('cSearch').value.trim().toLowerCase(),test=FILTERS.find(f=>f[0]===cFilter)[2];
+  const list=clients.filter(c=>test(plan(c),c)&&(!q||(c.email||'').toLowerCase().includes(q)||(c.name||'').toLowerCase().includes(q)));
+  const val=c=>({email:(c.email||'').toLowerCase(),plan:plan(c).label,end:plan(c).end||'',created_at:c.created_at||'',last_seen:c.last_seen||'',
+    countries:(c.countries||[]).length,phone:phoneLabel(c)})[cSort.key];
+  return list.sort((a,b)=>{const x=val(a),y=val(b);return (x<y?-1:x>y?1:0)*cSort.dir;});
+}
+function renderClients(){
+  $('cChips').replaceChildren(...FILTERS.map(([k,l,t])=>el('button',{className:'chip'+(k===cFilter?' on':''),onclick:()=>{cFilter=k;cPage=0;renderClients();}},
+    l,el('b',{textContent:clients.filter(c=>t(plan(c),c)).length}))));
+  $('cHead').replaceChildren(el('tr',{},...COLS.map(([k,l])=>el('th',{textContent:l+(cSort.key===k?(cSort.dir<0?' ▾':' ▴'):''),
+    onclick:()=>{cSort={key:k,dir:cSort.key===k?-cSort.dir:(k==='email'?1:-1)};renderClients();}}))));
+  const list=visibleClients(),pages=Math.max(1,Math.ceil(list.length/PAGE));cPage=Math.min(cPage,pages-1);
+  const shown=list.slice(cPage*PAGE,cPage*PAGE+PAGE);
+  $('cBody').replaceChildren(...(shown.length?shown.map(c=>{const p=plan(c);
+    return el('tr',{className:c.id===cSelected?'sel':'',onclick:()=>{cSelected=c.id;renderClients();}},
+      el('td',{},el('b',{textContent:c.email||'(sans e-mail)'}),el('small',{textContent:c.name||''})),
+      el('td',{},el('span',{className:'pill '+p.cls,textContent:p.label}),c.founder?el('span',{className:'pill p-tag',textContent:'Fondateur'}):null,
+        c.excluded?el('span',{className:'pill p-tag',textContent:'Revue'}):null,p.key==='ending'?el('small',{className:'warn',textContent:'sans renouvellement'}):null),
+      el('td',{textContent:p.end?day(p.end):'—'}),el('td',{textContent:day(c.created_at)}),el('td',{textContent:seenLabel(c.last_seen)}),
+      el('td',{textContent:(c.countries||[]).length}),el('td',{textContent:phoneLabel(c)}));}):
+    [el('tr',{},el('td',{colSpan:7,className:'empty',textContent:'Aucun client ne correspond.'}))]));
+  $('cCount').textContent=(list.length?(cPage*PAGE+1)+'–'+(cPage*PAGE+shown.length)+' sur ':'0 sur ')+list.length+' · '+PAGE+' par page';
+  $('cPrev').disabled=cPage===0;$('cNext').disabled=cPage>=pages-1;
+  renderDetail(clients.find(c=>c.id===cSelected));
+}
+$('cSearch').addEventListener('input',()=>{cPage=0;renderClients();});
+$('cPrev').onclick=()=>{cPage--;renderClients();};$('cNext').onclick=()=>{cPage++;renderClients();};
+function renderDetail(c){
+  const box=$('cDetail');
+  if(!c){box.replaceChildren(el('h3',{textContent:'Fiche client'}),el('div',{className:'empty',textContent:'Touche un client pour voir sa fiche.'}));return;}
+  const p=plan(c),rows=[['Formule',el('span',{className:'pill '+p.cls,textContent:p.label})]];
+  if(p.end)rows.push([p.renews?'Renouvellement':'Fin',(p.renews?'automatique, le ':'le ')+day(p.end)]);
+  if(c.store)rows.push(['Store',({app_store:'App Store',play_store:'Google Play',APP_STORE:'App Store',PLAY_STORE:'Google Play'})[c.store]||c.store]);
+  rows.push(['Inscription',day(c.created_at)],['Dernière ouverture',seenLabel(c.last_seen)],
+    ['Carnet',(c.countries||[]).length+' pays · '+(c.stays||0)+' voyages · '+(c.cities||0)+' villes'],
+    ['Notifications',c.phone?'acceptées · '+phoneLabel(c)+' · '+(c.phone.language==='en'?'anglais':'français'):'non']);
+  if(c.founder)rows.push(['Compte','fondateur (hors statistiques)']);if(c.excluded)rows.push(['Compte','revue des stores (hors statistiques)']);
+  const copy=(text,label)=>el('button',{textContent:label,onclick:async e=>{try{await navigator.clipboard.writeText(text);e.target.textContent='✓ Copié';setTimeout(()=>e.target.textContent=label,1500);}catch{}}});
+  box.replaceChildren(el('h3',{textContent:'Fiche client'}),el('h4',{textContent:c.name||'Sans prénom'}),el('div',{className:'em',textContent:c.email||'(sans e-mail)'}),
+    el('dl',{className:'dl'},...rows.flatMap(([k,v])=>[el('dt',{textContent:k}),el('dd',{},v)])),
+    el('div',{className:'flags',title:(c.countries||[]).map(x=>regionName.of(x)).join(', '),textContent:(c.countries||[]).map(flag).join('')}),
+    el('div',{className:'cacts'},c.email?copy(c.email,'⧉ Copier l’e-mail'):null,copy(c.id,'⧉ Copier l’identifiant RevenueCat'),
+      el('a',{href:'https://app.revenuecat.com/',target:'_blank',rel:'noopener',textContent:'↗ Ouvrir RevenueCat'}),
+      c.email?el('a',{href:'mailto:'+c.email,textContent:'✉ Écrire'}):null));
+}
+$('cExport').onclick=()=>{
+  const cell=v=>{const t=String(v??'');return /[";\n]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t;};
+  const lines=[['e-mail','prénom','formule','jusqu_au','renouvellement','store','inscription','derniere_ouverture','pays','voyages','telephone'].join(';'),
+    ...visibleClients().map(c=>{const p=plan(c);return [c.email,c.name,p.label,p.end?.slice(0,10),p.end?(p.renews?'oui':'non'):'',c.store,
+      c.created_at?.slice(0,10),c.last_seen,(c.countries||[]).length,c.stays,phoneLabel(c)].map(cell).join(';');})];
+  const a=el('a',{href:URL.createObjectURL(new Blob(['\ufeff'+lines.join('\n')],{type:'text/csv;charset=utf-8'})),download:'clients-atlas-'+new Date().toISOString().slice(0,10)+'.csv'});
+  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+};
+
 session?start():showLogin();
 </script>
 </body></html>
