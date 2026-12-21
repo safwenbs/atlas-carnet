@@ -237,14 +237,15 @@ small.warn{color:#8A3E35!important}
     <!-- Tableau de bord (planche 58) -->
     <section id="view-stats">
       <div class="dhead"><h2 class="t">Tableau de bord</h2><span class="sub" style="margin:0" id="dFresh"></span>
+        <button class="link" id="dSync" title="Relire les rapports de l’App Store">↻ Actualiser les stores</button>
         <div class="seg" id="dDays"><button data-d="7">7 jours</button><button data-d="30" class="on">30 jours</button><button data-d="90">90 jours</button><button data-d="0">Depuis le lancement</button></div></div>
       <div class="msg err" id="dMsg"></div>
       <div class="kpis" id="kpis"></div>
       <div class="dcols">
         <div>
-          <div class="card"><h3>Par jour <em>Base ATLAS et RevenueCat · en direct</em></h3>
-            <div class="legend"><span><i style="background:#1F7A4D"></i>Comptes créés</span><span><i style="background:#B07D22"></i>Achats (abonnements et Carnet à vie)</span></div>
-            <svg id="chart" viewBox="0 0 880 220" role="img" aria-label="Comptes créés et achats par jour"></svg></div>
+          <div class="card"><h3>Par jour <em>App Store (la veille), base ATLAS et RevenueCat</em></h3>
+            <div class="legend"><span><i style="background:#2F6DB5"></i>Téléchargements App Store</span><span><i style="background:#1F7A4D"></i>Comptes créés</span><span><i style="background:#B07D22"></i>Achats (abonnements et Carnet à vie)</span></div>
+            <svg id="chart" viewBox="0 0 880 220" role="img" aria-label="Téléchargements, comptes créés et achats par jour"></svg></div>
           <div class="card"><h3>Du site à l'abonnement <em id="fDays"></em></h3><div class="funnel" id="funnel"></div></div>
           <div class="card"><h3>Pages du site <em>visites et clics vers les stores, sans cookie</em></h3><div id="pages"></div></div>
         </div>
@@ -252,7 +253,8 @@ small.warn{color:#8A3E35!important}
           <div class="card"><h3>Derniers achats <em>anonymes</em></h3><div id="feed"></div></div>
           <div class="card"><h3>Abonnements sur la période</h3><div id="subs"></div></div>
           <div class="card"><h3>Pays les plus ajoutés <em>comptes</em></h3><div class="bars" id="countries"></div></div>
-          <div class="card"><h3>Notes des stores</h3><div class="soon">Bientôt : notes et avis App Store, puis Google Play, avec les rapports des stores.</div></div>
+          <div class="card"><h3>Téléchargements par pays <em>App Store</em></h3><div class="bars" id="dlCountries"></div></div>
+          <div class="card"><h3>Avis écrits <em>App Store</em></h3><div id="reviews"></div></div>
         </aside>
       </div>
     </section>
@@ -730,6 +732,10 @@ async function start(){
 let statsDays=30;
 const PRODUCTS={atlas_plus_annual:'Voyage Plus annuel',atlas_plus_monthly:'Voyage Plus mensuel',atlas_carnet_lifetime:'Carnet à vie'};
 const STORES={APP_STORE:'iPhone',PLAY_STORE:'Android'};
+const DEVICES={iPhone:'iPhone',iPad:'iPad',Desktop:'Mac','Apple TV':'Apple TV','Apple Watch':'Watch',Vision:'Vision'};
+$('dSync').onclick=async e=>{e.target.disabled=true;e.target.textContent='↻ Lecture des rapports…';
+  try{const r=await api('/v1/admin/stores/sync',{method:'POST',body:{}});e.target.textContent=r.configured?'✓ '+r.days+' jour(s) relu(s)':'Clé App Store absente';await loadStats();}
+  catch(err){e.target.textContent='Échec : '+err.message;}setTimeout(()=>{e.target.disabled=false;e.target.textContent='↻ Actualiser les stores';},4000);};
 const regionName=new Intl.DisplayNames(['fr'],{type:'region'});
 const flag=c=>c&&/^[A-Z]{2}$/.test(c)?String.fromCodePoint(...[...c].map(x=>0x1F1A5+x.charCodeAt(0))):'';
 const euro=n=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR',maximumFractionDigits:n<100?2:0}).format(n);
@@ -749,13 +755,14 @@ async function loadStats(){
   try{renderStats(await api('/v1/admin/stats?days='+statsDays));}catch(err){$('dMsg').textContent=err.message;}
 }
 function renderStats(d){
-  const a=d.accounts||{},e=d.entitlements||{},p=d.purchases||{},site=d.site||{};
+  const a=d.accounts||{},e=d.entitlements||{},p=d.purchases||{},site=d.site||{},apple=d.stores?.apple;
   $('dFresh').textContent='Mis à jour à '+new Date(d.generatedAt).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+' · fondateur exclu';
   const eur=(d.revenue?.byCurrency||[]).find(c=>c.currency==='EUR'),other=(d.revenue?.byCurrency||[]).filter(c=>c.currency!=='EUR');
   const gross=eur?.gross||0,net=gross*(1-(d.revenue?.storeShare??.15));
   const delta=a.created_before==null?'':(a.created>=a.created_before?' · +':' · ')+(a.created-a.created_before)+' vs période d’avant';
   $('kpis').replaceChildren(
-    kpi('Téléchargements',null,'App Store d’abord, puis Google Play','Stores · à brancher','off'),
+    apple?kpi('Téléchargements',fmt(apple.first),[...(apple.devices||[]).map(x=>(DEVICES[x.device]||x.device)+' '+x.n),apple.redownload?'+ '+apple.redownload+' retéléchargements':''].filter(Boolean).join(' · ')||'aucun sur la période',
+      'App Store · jusqu’au '+day(apple.lastDay)+' · Google Play bientôt','lag'):kpi('Téléchargements',null,'App Store : premier relevé dans la journée','Stores · en attente','off'),
     kpi('Comptes créés',fmt(a.created??0),'total '+fmt(a.total??0)+delta,'Base ATLAS · en direct'),
     kpi('Actifs 7 jours',fmt(a.active7??0),'30 jours : '+fmt(a.active30??0)+' · comptes ayant ouvert l’app','Base ATLAS · en direct'),
     kpi('Voyage Plus',fmt(e.plus??0),e.plus_ending?'dont '+e.plus_ending+' sans renouvellement':'abonnements actifs','Base ATLAS (RevenueCat) · en direct'),
@@ -770,7 +777,7 @@ function renderStats(d){
   $('funnel').replaceChildren(
     step('Visites du site',site.views||0,'pages vues',1),
     step('Clics vers un store',clicks,pct(clicks,site.views)+' des visites · App Store '+(site.apple||0)+' · Play '+(site.google||0),clicks/top),
-    step('Téléchargements',null,'avec les rapports des stores',0),
+    step('Téléchargements',apple?apple.first:null,apple?'App Store, toutes sources':'avec les rapports des stores',apple?apple.first/top:0),
     step('Comptes créés',a.created??0,'toutes sources',(a.created||0)/top),
     step('Achats',paid,pct(paid,a.created)+' des comptes créés',paid/top));
   const pages=site.pages||[];
@@ -788,6 +795,14 @@ function renderStats(d){
     el('small',{textContent:ago(f.at)}))):[el('div',{className:'empty',textContent:'Aucun achat pour l’instant.'})]));
   $('subs').replaceChildren(...[['Nouveaux abonnements',p.new_subscriptions],['Essais commencés',p.trials],['Essais convertis',p.conversions],
     ['Résiliations',p.cancellations],['Carnets à vie vendus',p.lifetime_sales]].map(([l,v])=>el('div',{className:'stat'},el('span',{textContent:l}),el('b',{textContent:fmt(v||0)}))));
+  const dl=apple?.countries||[],dmax=Math.max(1,...dl.map(c=>c.n));
+  $('dlCountries').replaceChildren(...(dl.length?dl.map(c=>el('div',{},el('span',{textContent:flag(c.code)+' '+(regionName.of(c.code)||c.code)}),
+    el('i',{style:'width:'+Math.round(100*c.n/dmax)+'%;background:#2F6DB5'}),el('span',{textContent:fmt(c.n)}))):[el('div',{className:'empty',textContent:'Aucun téléchargement sur la période.'})]));
+  const rs=(d.reviews?.byStore||[]).find(x=>x.store==='apple'),recent=d.reviews?.recent||[];
+  $('reviews').replaceChildren(rs?el('div',{className:'stat'},el('span',{textContent:rs.n+' avis écrit'+(rs.n>1?'s':'')}),el('b',{textContent:String(rs.avg).replace('.',',')+' ★'})):
+      el('div',{className:'empty',textContent:'Pas encore d’avis écrit.'}),
+    ...recent.map(x=>el('div',{className:'stat'},el('span',{textContent:'★'.repeat(x.rating)+' '+(x.title||'')+(x.territory?' · '+x.territory:'')}),el('small',{textContent:ago(x.created_at)}))),
+    el('div',{className:'sub',style:'margin:8px 0 0',textContent:'La note moyenne affichée sur l’App Store (notes sans texte comprises) se voit dans App Store Connect : l’API ne la donne pas.'}));
   const cs=d.countries||[],max=Math.max(1,...cs.map(c=>c.n));
   $('countries').replaceChildren(...(cs.length?cs.map(c=>el('div',{},el('span',{textContent:flag(c.code)+' '+(regionName.of(c.code)||c.code)}),
     el('i',{style:'width:'+Math.round(100*c.n/max)+'%'}),el('span',{textContent:fmt(c.n)}))):[el('div',{className:'empty',textContent:'Pas encore de pays.'})]));
@@ -795,21 +810,22 @@ function renderStats(d){
 function drawChart(days){
   const W=880,H=220,L=34,B=24,T=10,n=days.length;
   const svg=$('chart');if(!n){svg.innerHTML='';return;}
-  const max=Math.max(4,...days.map(x=>Math.max(x.accounts,x.purchases)));
+  const max=Math.max(4,...days.map(x=>Math.max(x.accounts,x.purchases,x.downloads||0)));
   const nice=Math.ceil(max/4)*4,x=i=>L+(n===1?0:i*(W-L-10)/(n-1)),y=v=>T+(H-T-B)*(1-v/nice);
   let s='';
   for(let g=0;g<=4;g++){const v=nice*g/4;s+='<line x1="'+L+'" x2="'+(W-10)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="#E3DED0"/><text x="'+(L-8)+'" y="'+(y(v)+4)+'" text-anchor="end">'+v+'</text>';}
   const every=Math.max(1,Math.ceil(n/6)),day=i=>new Date(days[i].day+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
   for(let i=0;i<n;i+=every)s+='<text x="'+x(i)+'" y="'+(H-6)+'" text-anchor="middle">'+day(i)+'</text>';
-  const path=k=>days.map((v,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(v[k]).toFixed(1)).join(' ');
+  const path=k=>days.map((v,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(v[k]||0).toFixed(1)).join(' ');
   s+='<path d="'+path('purchases')+'" fill="none" stroke="#B07D22" stroke-width="2" stroke-linejoin="round"/>';
   s+='<path d="'+path('accounts')+'" fill="none" stroke="#1F7A4D" stroke-width="2" stroke-linejoin="round"/>';
+  s+='<path d="'+path('downloads')+'" fill="none" stroke="#2F6DB5" stroke-width="2" stroke-linejoin="round"/>';
   const w=(W-L-10)/Math.max(1,n-1);
   days.forEach((v,i)=>{s+='<rect class="hit" data-i="'+i+'" x="'+(x(i)-w/2)+'" y="'+T+'" width="'+w+'" height="'+(H-T-B)+'" fill="transparent"/>';});
   svg.innerHTML=s;
   let tip=document.querySelector('.tip');if(!tip){tip=el('div',{className:'tip',hidden:true});document.body.append(tip);}
   svg.onmousemove=e=>{const r=e.target.closest('.hit');if(!r){tip.hidden=true;return;}const v=days[Number(r.dataset.i)];
-    tip.hidden=false;tip.textContent='';tip.append(day(Number(r.dataset.i)),el('br'),'Comptes créés : '+v.accounts,el('br'),'Achats : '+v.purchases);
+    tip.hidden=false;tip.textContent='';tip.append(day(Number(r.dataset.i)),el('br'),'Téléchargements : '+(v.downloads||0),el('br'),'Comptes créés : '+v.accounts,el('br'),'Achats : '+v.purchases);
     tip.style.left=(e.clientX+14)+'px';tip.style.top=(e.clientY+14)+'px';};
   svg.onmouseleave=()=>{tip.hidden=true;};
 }
