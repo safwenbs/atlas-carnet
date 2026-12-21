@@ -1,10 +1,11 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
-<title>Admin des push · ATLAS</title>
+<title>Admin · ATLAS</title>
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <!-- Planche 52 (validée le 01/12/2026) : envoyer une push depuis atlas-carnet.fr.
-     Réservé au compte fondateur : le serveur le vérifie à chaque appel. -->
+     Réservé au compte fondateur : le serveur le vérifie à chaque appel.
+     Planche 58 (validée le 21/12/2026) : tableau de bord, première page de l'admin. -->
 <style>
 @font-face{font-family:"DM Serif Display";src:url("/assets/fonts/DMSerifDisplay-Regular.ttf") format("truetype");font-display:swap}
 :root{--bg:#F6F2EA;--paper:#FFFCF5;--card:#FFFDF8;--ink:#1E3A2C;--ink2:#4C5E52;--ink3:#6E7A70;--sage:#E4E8D6;--sage2:#C9D3BC;
@@ -140,13 +141,56 @@ td.title{color:var(--ink);font-weight:600}
 .lib figcaption{padding:7px 9px;font:500 11.5px var(--sans);color:var(--ink3);display:flex;justify-content:space-between;gap:6px}
 dialog{border:0;border-radius:18px;padding:20px;max-width:760px;width:92vw;background:var(--bg)}
 dialog::backdrop{background:rgba(16,32,26,.45)}
+/* Tableau de bord (planche 58) */
+.dhead{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.dhead .seg{margin-left:auto}
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-bottom:14px}
+@media (max-width:1300px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.k{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px 14px}
+.k .l{font:700 10.5px var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--ink3)}
+.k .v{font:400 34px/1.1 var(--serif);margin:6px 0 2px}
+.k .v.off{color:var(--ink3)}
+.k .d{font:600 12px/1.35 var(--sans);color:var(--ink2);min-height:16px}
+.k .src{margin-top:8px;font:500 11px var(--sans);color:var(--ink3);display:flex;gap:5px;align-items:center}
+.dot{width:7px;height:7px;border-radius:50%;display:inline-block;flex:none}
+.dot.live{background:#3A8F5C}.dot.lag{background:#C9A55A}.dot.off{background:#B9B4A8}
+.dcols{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;align-items:start}
+@media (max-width:1100px){.dcols{grid-template-columns:1fr}}
+.card h3 em{font-style:normal;font-weight:500;letter-spacing:0;text-transform:none;float:right}
+.legend{display:flex;gap:16px;font:600 12.5px var(--sans);color:var(--ink2);margin-bottom:6px}
+.legend i{width:16px;height:3px;border-radius:2px;display:inline-block;margin-right:6px;vertical-align:middle}
+#chart{width:100%;height:auto;display:block}
+#chart text{font:500 11px var(--sans);fill:#6E7A70}
+#chart .hit:hover{fill:rgba(30,58,44,.06)}
+.tip{position:fixed;pointer-events:none;background:var(--ink);color:#F6F2EA;font:600 12px/1.45 var(--sans);padding:7px 10px;border-radius:9px;z-index:5}
+.funnel{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.fs .bx{background:var(--sage);border-radius:10px;height:80px;display:flex;align-items:flex-end;overflow:hidden}
+.fs .bx div{width:100%;background:#2F5D45;border-radius:10px}
+.fs .bx.off{background:repeating-linear-gradient(135deg,#EFEBE2 0 8px,#E6E1D5 8px 16px)}
+.fs b{display:block;font:400 24px var(--serif);margin-top:8px}
+.fs span{font:600 12px/1.3 var(--sans);color:var(--ink2);display:block}
+.fs small{font:500 11.5px var(--sans);color:var(--ink3)}
+.dt{width:100%;border-collapse:collapse;font:500 13px var(--sans)}
+.dt th{font:700 10.5px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);text-align:right;padding:6px 8px;border-bottom:1.5px solid var(--line)}
+.dt a{color:var(--ink)}
+.dt td{padding:8px;border-bottom:1px solid var(--line);text-align:right}
+.dt th:first-child,.dt td:first-child{text-align:left}
+#feed>div{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font:500 13px var(--sans)}
+#feed>div:last-child{border:0}
+#feed .ic{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--sage);font-size:15px;flex:none}
+#feed small{margin-left:auto;color:var(--ink3);font-size:11.5px;white-space:nowrap}
+.bars>div{display:grid;grid-template-columns:130px 1fr 40px;gap:10px;align-items:center;font:600 12.5px var(--sans);color:var(--ink2);margin:7px 0}
+.bars i{height:10px;border-radius:0 4px 4px 0;background:#2F5D45;display:block;min-width:2px}
+.bars span:last-child{text-align:right;color:var(--ink)}
+.empty{color:var(--ink3);font:500 13px var(--sans);padding:6px 0}
+.soon{font:500 12.5px/1.5 var(--sans);color:var(--ink2);background:#F6EBD0;border-radius:10px;padding:10px 12px}
 </style></head>
 <body>
 
 <section class="login" id="login" hidden>
   <form id="loginForm" autocomplete="on">
     <div class="lg">ATLAS</div>
-    <h1 style="margin-top:14px">Admin des push</h1>
+    <h1 style="margin-top:14px">Admin ATLAS</h1>
     <p id="loginHint">Réservé au compte fondateur. Un code à 6 chiffres t’est envoyé par e-mail.</p>
     <div class="f" id="emailRow"><div class="lbl">E-mail</div><input class="in" id="email" type="email" autocomplete="email" required></div>
     <div class="f" id="codeRow" hidden><div class="lbl">Code reçu</div><input class="in" id="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6"></div>
@@ -158,14 +202,38 @@ dialog::backdrop{background:rgba(16,32,26,.45)}
 <div class="app" id="app" hidden>
   <nav class="side" aria-label="Admin">
     <div class="lg">ATLAS</div>
-    <button data-view="send" class="on">✉ Nouvel envoi</button>
+    <button data-view="stats" class="on">▤ Tableau de bord</button>
+    <button data-view="send">✉ Nouvel envoi</button>
     <button data-view="history">◷ Historique</button>
     <button data-view="images">▦ Images et logos</button>
     <div class="me">Connecté : compte fondateur<br><button id="logout">Se déconnecter</button></div>
   </nav>
   <main>
+    <!-- Tableau de bord (planche 58) -->
+    <section id="view-stats">
+      <div class="dhead"><h2 class="t">Tableau de bord</h2><span class="sub" style="margin:0" id="dFresh"></span>
+        <div class="seg" id="dDays"><button data-d="7">7 jours</button><button data-d="30" class="on">30 jours</button><button data-d="90">90 jours</button><button data-d="0">Depuis le lancement</button></div></div>
+      <div class="msg err" id="dMsg"></div>
+      <div class="kpis" id="kpis"></div>
+      <div class="dcols">
+        <div>
+          <div class="card"><h3>Par jour <em>Base ATLAS et RevenueCat · en direct</em></h3>
+            <div class="legend"><span><i style="background:#1F7A4D"></i>Comptes créés</span><span><i style="background:#B07D22"></i>Achats (abonnements et Carnet à vie)</span></div>
+            <svg id="chart" viewBox="0 0 880 220" role="img" aria-label="Comptes créés et achats par jour"></svg></div>
+          <div class="card"><h3>Du site à l'abonnement <em id="fDays"></em></h3><div class="funnel" id="funnel"></div></div>
+          <div class="card"><h3>Pages du site <em>visites et clics vers les stores, sans cookie</em></h3><div id="pages"></div></div>
+        </div>
+        <aside>
+          <div class="card"><h3>Derniers achats <em>anonymes</em></h3><div id="feed"></div></div>
+          <div class="card"><h3>Abonnements sur la période</h3><div id="subs"></div></div>
+          <div class="card"><h3>Pays les plus ajoutés <em>comptes</em></h3><div class="bars" id="countries"></div></div>
+          <div class="card"><h3>Notes des stores</h3><div class="soon">Bientôt : notes et avis App Store, puis Google Play, avec les rapports des stores.</div></div>
+        </aside>
+      </div>
+    </section>
+
     <!-- Nouvel envoi -->
-    <section id="view-send">
+    <section id="view-send" hidden>
       <div class="grid">
         <div>
           <h2 class="t">Nouvel envoi</h2>
@@ -600,8 +668,8 @@ $('pickerClose').onclick=()=>$('picker').close();
 document.querySelector('.side').addEventListener('click',e=>{
   const v=e.target.closest('[data-view]')?.dataset.view;if(!v)return;
   for(const b of document.querySelectorAll('[data-view]'))b.classList.toggle('on',b.dataset.view===v);
-  for(const s of ['send','history','images'])$('view-'+s).hidden=s!==v;
-  refresh();
+  for(const s of ['stats','send','history','images'])$('view-'+s).hidden=s!==v;
+  v==='stats'?loadStats():refresh();
 });
 
 async function refresh(){
@@ -611,11 +679,98 @@ async function refresh(){
 async function start(){
   try{
     summary=await api('/v1/admin/push');
-    $('login').hidden=true;$('app').hidden=false;render();
+    $('login').hidden=true;$('app').hidden=false;render();loadStats();
   }catch(err){
     if(/fondateur/.test(err.message)){saveSession(null);showLogin('Ce compte n’est pas le compte fondateur.');}
     else if(session)showLogin(err.message);
   }
+}
+/* ---------- Tableau de bord (planche 58) ---------- */
+let statsDays=30;
+const PRODUCTS={atlas_plus_annual:'Voyage Plus annuel',atlas_plus_monthly:'Voyage Plus mensuel',atlas_carnet_lifetime:'Carnet à vie'};
+const STORES={APP_STORE:'iPhone',PLAY_STORE:'Android'};
+const regionName=new Intl.DisplayNames(['fr'],{type:'region'});
+const flag=c=>c&&/^[A-Z]{2}$/.test(c)?String.fromCodePoint(...[...c].map(x=>0x1F1A5+x.charCodeAt(0))):'';
+const euro=n=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR',maximumFractionDigits:n<100?2:0}).format(n);
+const pct=(a,b)=>b?new Intl.NumberFormat('fr-FR',{style:'percent',maximumFractionDigits:1}).format(a/b):'–';
+function ago(iso){const m=(Date.now()-Date.parse(iso))/60000;
+  if(m<60)return 'il y a '+Math.max(1,Math.round(m))+' min';if(m<1440)return 'il y a '+Math.round(m/60)+' h';
+  const d=Math.round(m/1440);return d===1?'hier':'il y a '+d+' j';}
+function kpi(label,value,detail,source,state='live'){
+  return el('div',{className:'k'},el('div',{className:'l',textContent:label}),el('div',{className:'v'+(value==null?' off':''),textContent:value??'—'}),
+    el('div',{className:'d',textContent:detail}),el('div',{className:'src'},el('i',{className:'dot '+state}),source));
+}
+function periodLabel(){return statsDays?statsDays+' jours':'depuis le lancement';}
+$('dDays').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;
+  statsDays=Number(b.dataset.d);for(const x of $('dDays').children)x.classList.toggle('on',x===b);loadStats();});
+async function loadStats(){
+  $('dMsg').textContent='';
+  try{renderStats(await api('/v1/admin/stats?days='+statsDays));}catch(err){$('dMsg').textContent=err.message;}
+}
+function renderStats(d){
+  const a=d.accounts||{},e=d.entitlements||{},p=d.purchases||{},site=d.site||{};
+  $('dFresh').textContent='Mis à jour à '+new Date(d.generatedAt).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+' · fondateur exclu';
+  const eur=(d.revenue?.byCurrency||[]).find(c=>c.currency==='EUR'),other=(d.revenue?.byCurrency||[]).filter(c=>c.currency!=='EUR');
+  const gross=eur?.gross||0,net=gross*(1-(d.revenue?.storeShare??.15));
+  const delta=a.created_before==null?'':(a.created>=a.created_before?' · +':' · ')+(a.created-a.created_before)+' vs période d’avant';
+  $('kpis').replaceChildren(
+    kpi('Téléchargements',null,'App Store d’abord, puis Google Play','Stores · à brancher','off'),
+    kpi('Comptes créés',fmt(a.created??0),'total '+fmt(a.total??0)+delta,'Base ATLAS · en direct'),
+    kpi('Actifs 7 jours',fmt(a.active7??0),'30 jours : '+fmt(a.active30??0)+' · comptes ayant ouvert l’app','Base ATLAS · en direct'),
+    kpi('Voyage Plus',fmt(e.plus??0),e.plus_ending?'dont '+e.plus_ending+' sans renouvellement':'abonnements actifs','Base ATLAS (RevenueCat) · en direct'),
+    kpi('Carnet à vie',fmt(e.lifetime??0),'achats uniques','Base ATLAS (RevenueCat) · en direct'),
+    kpi('Revenu · '+periodLabel(),euro(net),'net estimé (15 % aux stores) · brut '+euro(gross)+(other.length?' · + '+other.map(o=>o.gross+' '+o.currency).join(', '):''),'RevenueCat · en direct'));
+  drawChart(d.daily||[]);
+  const clicks=(site.apple||0)+(site.google||0),paid=(p.new_subscriptions||0)+(p.lifetime_sales||0),top=Math.max(site.views||0,1);
+  $('fDays').textContent=periodLabel();
+  const step=(label,value,sub,ratio)=>el('div',{className:'fs'},
+    el('div',{className:'bx'+(value==null?' off':'')},value==null?'':el('div',{style:'height:'+Math.max(4,Math.round(100*Math.min(1,ratio)))+'%'})),
+    el('b',{textContent:value==null?'—':fmt(value)}),el('span',{textContent:label}),el('small',{textContent:sub}));
+  $('funnel').replaceChildren(
+    step('Visites du site',site.views||0,'pages vues',1),
+    step('Clics vers un store',clicks,pct(clicks,site.views)+' des visites · App Store '+(site.apple||0)+' · Play '+(site.google||0),clicks/top),
+    step('Téléchargements',null,'avec les rapports des stores',0),
+    step('Comptes créés',a.created??0,'toutes sources',(a.created||0)/top),
+    step('Achats',paid,pct(paid,a.created)+' des comptes créés',paid/top));
+  const pages=site.pages||[];
+  $('pages').replaceChildren(pages.length?el('table',{className:'dt'},
+    el('tr',{},...['Page','Visites','Clics App Store','Clics Google Play','Taux de clic'].map(t=>el('th',{textContent:t}))),
+    ...pages.map(r=>el('tr',{},el('td',{},el('a',{href:r.page,target:'_blank',rel:'noopener',textContent:r.page})),
+      el('td',{textContent:fmt(r.views)}),el('td',{textContent:fmt(r.apple)}),el('td',{textContent:fmt(r.google)}),el('td',{textContent:pct(r.apple+r.google,r.views)})))):
+    el('div',{className:'empty',textContent:'Aucune visite comptée sur la période.'}));
+  const icon={INITIAL_PURCHASE:'⭐',RENEWAL:'↻',NON_RENEWING_PURCHASE:'📘',CANCELLATION:'✕',EXPIRATION:'⌛',BILLING_ISSUE:'!',PRODUCT_CHANGE:'⇄',UNCANCELLATION:'↺',REFUND_REVERSED:'↺'};
+  const what=f=>f.type==='INITIAL_PURCHASE'&&f.period_type==='TRIAL'?'Essai 7 jours commencé':f.trial_conversion?'Essai converti':
+    ({INITIAL_PURCHASE:'Achat',RENEWAL:'Renouvellement',NON_RENEWING_PURCHASE:'Achat',CANCELLATION:'Résiliation',EXPIRATION:'Fin',BILLING_ISSUE:'Problème de paiement',PRODUCT_CHANGE:'Changement de formule',UNCANCELLATION:'Résiliation annulée',REFUND_REVERSED:'Remboursement annulé'})[f.type]||f.type;
+  const feed=d.feed||[];
+  $('feed').replaceChildren(...(feed.length?feed.map(f=>el('div',{},el('span',{className:'ic',textContent:icon[f.type]||'•'}),
+    el('span',{},el('b',{textContent:what(f)}),' · '+(PRODUCTS[f.product]||f.product||'')+' · '+flag(f.country)+' '+(STORES[f.store]||f.store||'')),
+    el('small',{textContent:ago(f.at)}))):[el('div',{className:'empty',textContent:'Aucun achat pour l’instant.'})]));
+  $('subs').replaceChildren(...[['Nouveaux abonnements',p.new_subscriptions],['Essais commencés',p.trials],['Essais convertis',p.conversions],
+    ['Résiliations',p.cancellations],['Carnets à vie vendus',p.lifetime_sales]].map(([l,v])=>el('div',{className:'stat'},el('span',{textContent:l}),el('b',{textContent:fmt(v||0)}))));
+  const cs=d.countries||[],max=Math.max(1,...cs.map(c=>c.n));
+  $('countries').replaceChildren(...(cs.length?cs.map(c=>el('div',{},el('span',{textContent:flag(c.code)+' '+(regionName.of(c.code)||c.code)}),
+    el('i',{style:'width:'+Math.round(100*c.n/max)+'%'}),el('span',{textContent:fmt(c.n)}))):[el('div',{className:'empty',textContent:'Pas encore de pays.'})]));
+}
+function drawChart(days){
+  const W=880,H=220,L=34,B=24,T=10,n=days.length;
+  const svg=$('chart');if(!n){svg.innerHTML='';return;}
+  const max=Math.max(4,...days.map(x=>Math.max(x.accounts,x.purchases)));
+  const nice=Math.ceil(max/4)*4,x=i=>L+(n===1?0:i*(W-L-10)/(n-1)),y=v=>T+(H-T-B)*(1-v/nice);
+  let s='';
+  for(let g=0;g<=4;g++){const v=nice*g/4;s+='<line x1="'+L+'" x2="'+(W-10)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="#E3DED0"/><text x="'+(L-8)+'" y="'+(y(v)+4)+'" text-anchor="end">'+v+'</text>';}
+  const every=Math.max(1,Math.ceil(n/6)),day=i=>new Date(days[i].day+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
+  for(let i=0;i<n;i+=every)s+='<text x="'+x(i)+'" y="'+(H-6)+'" text-anchor="middle">'+day(i)+'</text>';
+  const path=k=>days.map((v,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(v[k]).toFixed(1)).join(' ');
+  s+='<path d="'+path('purchases')+'" fill="none" stroke="#B07D22" stroke-width="2" stroke-linejoin="round"/>';
+  s+='<path d="'+path('accounts')+'" fill="none" stroke="#1F7A4D" stroke-width="2" stroke-linejoin="round"/>';
+  const w=(W-L-10)/Math.max(1,n-1);
+  days.forEach((v,i)=>{s+='<rect class="hit" data-i="'+i+'" x="'+(x(i)-w/2)+'" y="'+T+'" width="'+w+'" height="'+(H-T-B)+'" fill="transparent"/>';});
+  svg.innerHTML=s;
+  let tip=document.querySelector('.tip');if(!tip){tip=el('div',{className:'tip',hidden:true});document.body.append(tip);}
+  svg.onmousemove=e=>{const r=e.target.closest('.hit');if(!r){tip.hidden=true;return;}const v=days[Number(r.dataset.i)];
+    tip.hidden=false;tip.textContent='';tip.append(day(Number(r.dataset.i)),el('br'),'Comptes créés : '+v.accounts,el('br'),'Achats : '+v.purchases);
+    tip.style.left=(e.clientX+14)+'px';tip.style.top=(e.clientY+14)+'px';};
+  svg.onmouseleave=()=>{tip.hidden=true;};
 }
 session?start():showLogin();
 </script>
