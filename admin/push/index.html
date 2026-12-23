@@ -6,7 +6,8 @@
 <!-- Planche 52 (validée le 01/12/2026) : envoyer une push depuis atlas-carnet.fr.
      Réservé au compte fondateur : le serveur le vérifie à chaque appel.
      Planche 58 (validée le 21/12/2026) : tableau de bord, première page de l'admin.
-     Planche 59 (validée le 21/12/2026) : clients et formules. -->
+     Planche 59 (validée le 21/12/2026) : clients et formules.
+     Planche 61 (validée le 23/12/2026) : offrir une formule et prévenir par e-mail. -->
 <style>
 @font-face{font-family:"DM Serif Display";src:url("/assets/fonts/DMSerifDisplay-Regular.ttf") format("truetype");font-display:swap}
 :root{--bg:#F6F2EA;--paper:#FFFCF5;--card:#FFFDF8;--ink:#1E3A2C;--ink2:#4C5E52;--ink3:#6E7A70;--sage:#E4E8D6;--sage2:#C9D3BC;
@@ -208,6 +209,23 @@ small.warn{color:#8A3E35!important}
 .cacts{display:flex;flex-direction:column;gap:8px;margin-top:14px}
 .cacts button,.cacts a{height:38px;border-radius:10px;border:1.5px solid var(--line);display:flex;align-items:center;padding:0 12px;font:600 13px var(--sans);background:#fff;color:var(--ink);text-decoration:none}
 .soon{font:500 12.5px/1.5 var(--sans);color:var(--ink2);background:#F6EBD0;border-radius:10px;padding:10px 12px}
+/* Offrir une formule (planche 61) */
+.p-gift{background:#F3E4C2;color:#7A5A1E}
+.cacts button.dark{background:var(--ink);border-color:var(--ink);color:#F6F2EA}
+.cacts button.danger{border-color:#E5C3BC;color:#8A3E35}
+#giftDlg{max-width:640px}
+.gopts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.gopt{border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;background:#fff;cursor:pointer;display:block}
+.gopt.on{border:2px solid var(--ink);background:#F4F1E7}
+.gopt b{font:700 14px var(--sans);display:flex;gap:8px;align-items:center}
+.gopt small{display:block;font:500 12px/1.4 var(--sans);color:var(--ink3);margin-top:4px}
+.gopt input[type=radio]{accent-color:var(--ink);margin:0}
+.gdurs{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.gdurs .chip{cursor:pointer}
+.gdate{margin-top:8px;max-width:180px}
+.gcheck{display:flex;gap:9px;align-items:center;font:600 13px var(--sans);margin-top:12px}
+.gcheck input{accent-color:var(--ink);width:18px;height:18px}
+.gnote{font:500 12px/1.4 var(--sans);color:var(--ink3);margin-right:auto;max-width:260px;align-self:center}
 </style></head>
 <body>
 
@@ -383,6 +401,21 @@ small.warn{color:#8A3E35!important}
   </main>
 </div>
 
+<dialog id="giftDlg"><form method="dialog" id="giftForm">
+  <h2 class="t" id="giftTitle" style="font-size:26px">Offrir une formule</h2><div class="sub" id="giftSub"></div>
+  <div class="lbl" style="margin-top:14px">Formule</div>
+  <div class="gopts">
+    <label class="gopt" id="gLifeBox"><b><input type="radio" name="gplan" value="lifetime" checked>Carnet à vie</b><small>Pays illimités pour toujours, 50 analyses de photos, 3 réponses de l’assistant.</small></label>
+    <label class="gopt" id="gPlusBox"><b><input type="radio" name="gplan" value="plus">Voyage Plus</b><small>Pays illimités, 30 analyses et 20 réponses par mois, pour la durée choisie.</small>
+      <div class="gdurs" id="gDurs"></div><input class="in gdate" id="gDate" type="date" hidden></label>
+  </div>
+  <div class="f" style="margin-top:14px"><div class="lbl">Petit mot (facultatif, ajouté dans l’e-mail)<small id="gCount">0 / 300</small></div>
+    <textarea class="in" id="gNote" rows="3" maxlength="300"></textarea></div>
+  <label class="gcheck"><input type="checkbox" id="gMail" checked><span id="gMailLabel">Le prévenir par e-mail</span></label>
+  <div class="msg err" id="gMsg"></div>
+  <div class="btns"><span class="gnote">Active dès sa prochaine ouverture de l’app. Rien n’est facturé, ni par Apple ni par Google.</span>
+    <button class="b ghost" value="cancel" id="gCancel">Annuler</button><button class="b dark" id="gOk">🎁 Offrir et envoyer</button></div>
+</form></dialog>
 <dialog id="picker"><h2 class="t" id="pickerTitle" style="font-size:24px">Images et logos</h2><div class="sub">Toucher pour choisir.</div>
   <div class="lib" id="pickerLib"></div><div class="btns"><button class="b ghost" id="pickerClose">Fermer</button></div></dialog>
 
@@ -835,8 +868,18 @@ const PAGE=50;
 const day=iso=>iso?new Date(iso.length===10?iso+'T12:00:00':iso).toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'}):'—';
 function seenLabel(d){if(!d)return 'jamais';const n=Math.round((Date.parse(new Date().toISOString().slice(0,10))-Date.parse(d))/864e5);
   return n<=0?'aujourd’hui':n===1?'hier':'il y a '+n+' j';}
+const GIFT_FOREVER='2099-12-31';
+function giftPlan(c){
+  const g=c.gift;if(!g)return null;
+  if(g.plan==='lifetime')return {key:'gift',cls:'p-gift',label:'🎁 Carnet à vie offert',end:null,gift:true};
+  if(Date.parse(g.plus_until)<=Date.now())return null;
+  const forever=String(g.plus_until).slice(0,10)===GIFT_FOREVER;
+  return {key:'gift',cls:'p-gift',label:'🎁 Voyage Plus offert'+(forever?' à vie':''),end:forever?null:g.plus_until,forever,gift:true};
+}
 function plan(c){
-  const plus=c.plus_until&&Date.parse(c.plus_until)>Date.now();
+  const plus=c.plus_until&&Date.parse(c.plus_until)>Date.now(),g=giftPlan(c);
+  // Planche 61 : comme le serveur, le meilleur des deux s'applique (achat ou offre).
+  if(g&&(!plus||(c.gift.plan==='plus'&&(g.forever||Date.parse(c.gift.plus_until)>Date.parse(c.plus_until)))))return g;
   if(plus){const name=PRODUCTS[c.plus_product]||'Voyage Plus';
     if(c.plus_period==='trial')return {key:'trial',cls:'p-trial',label:'Essai '+name,end:c.plus_until,renews:c.plus_renews};
     return {key:c.plus_renews?'plus':'ending',cls:c.plus_renews?'p-plus':'p-end',label:name,end:c.plus_until,renews:c.plus_renews};}
@@ -844,12 +887,12 @@ function plan(c){
   return {key:'free',cls:'p-free',label:'Gratuit',end:null};
 }
 const FILTERS=[['all','Tous',()=>true],['free','Gratuits',p=>p.key==='free'],['plus','Voyage Plus',p=>['plus','ending','trial'].includes(p.key)],
-  ['trial','Essais',p=>p.key==='trial'],['lifetime','Carnet à vie',(p,c)=>c.lifetime],['ending','Sans renouvellement',p=>p.key==='ending'||(p.key==='trial'&&!p.renews)]];
+  ['trial','Essais',p=>p.key==='trial'],['lifetime','Carnet à vie',(p,c)=>c.lifetime],['gift','Offerts',(p,c)=>!!giftPlan(c)],['ending','Sans renouvellement',p=>p.key==='ending'||(p.key==='trial'&&!p.renews)]];
 const COLS=[['email','Client'],['plan','Formule'],['end','Jusqu’au'],['created_at','Inscription'],['last_seen','Dernière ouverture'],['countries','Pays'],['phone','Téléphone']];
 function phoneLabel(c){return c.phone?.platform==='ios'?'iPhone':c.phone?.platform==='android'?'Android':'—';}
 async function loadClients(){
   $('cMsg').textContent='';
-  try{clients=(await api('/v1/admin/clients')).clients||[];cPage=0;renderClients();}catch(err){$('cMsg').textContent=err.message;}
+  try{clients=(await api('/v1/admin/clients')).clients||[];cPage=0;renderClients();}catch(err){$('cMsg').className='msg err';$('cMsg').textContent=err.message;}
 }
 function visibleClients(){
   const q=$('cSearch').value.trim().toLowerCase(),test=FILTERS.find(f=>f[0]===cFilter)[2];
@@ -884,6 +927,10 @@ function renderDetail(c){
   if(!c){box.replaceChildren(el('h3',{textContent:'Fiche client'}),el('div',{className:'empty',textContent:'Touche un client pour voir sa fiche.'}));return;}
   const p=plan(c),rows=[['Formule',el('span',{className:'pill '+p.cls,textContent:p.label})]];
   if(p.end)rows.push([p.renews?'Renouvellement':'Fin',(p.renews?'automatique, le ':'le ')+day(p.end)]);
+  const g=giftPlan(c);
+  if(g){rows.push(['Offert le',day(c.gift.created_at)+' · '+(c.gift.emailed_at?'e-mail envoyé':'e-mail non envoyé')]);
+    if(!p.gift)rows.push(['Offre',g.label.replace('🎁 ','')+(g.end?' jusqu’au '+day(g.end):'')]);
+    if(c.gift.note)rows.push(['Petit mot','« '+c.gift.note+' »']);}
   if(c.store)rows.push(['Store',({app_store:'App Store',play_store:'Google Play',APP_STORE:'App Store',PLAY_STORE:'Google Play'})[c.store]||c.store]);
   rows.push(['Inscription',day(c.created_at)],['Dernière ouverture',seenLabel(c.last_seen)],
     ['Carnet',(c.countries||[]).length+' pays · '+(c.stays||0)+' voyages · '+(c.cities||0)+' villes'],
@@ -893,7 +940,10 @@ function renderDetail(c){
   box.replaceChildren(el('h3',{textContent:'Fiche client'}),el('h4',{textContent:c.name||'Sans prénom'}),el('div',{className:'em',textContent:c.email||'(sans e-mail)'}),
     el('dl',{className:'dl'},...rows.flatMap(([k,v])=>[el('dt',{textContent:k}),el('dd',{},v)])),
     el('div',{className:'flags',title:(c.countries||[]).map(x=>regionName.of(x)).join(', '),textContent:(c.countries||[]).map(flag).join('')}),
-    el('div',{className:'cacts'},c.email?copy(c.email,'⧉ Copier l’e-mail'):null,copy(c.id,'⧉ Copier l’identifiant RevenueCat'),
+    el('div',{className:'cacts'},c.founder?null:el('button',{className:'dark',textContent:g?'🎁 Changer l’offre':'🎁 Offrir une formule',onclick:()=>openGift(c)}),
+      g&&c.email?el('button',{textContent:'✉ Renvoyer l’e-mail de l’offre',onclick:e=>giftAction(c,'email',e.target)}):null,
+      g?el('button',{className:'danger',textContent:'✕ Retirer l’offre (sans e-mail)',onclick:e=>giftAction(c,'revoke',e.target)}):null,
+      c.email?copy(c.email,'⧉ Copier l’e-mail'):null,copy(c.id,'⧉ Copier l’identifiant RevenueCat'),
       el('a',{href:'https://app.revenuecat.com/',target:'_blank',rel:'noopener',textContent:'↗ Ouvrir RevenueCat'}),
       c.email?el('a',{href:'mailto:'+c.email,textContent:'✉ Écrire'}):null));
 }
@@ -905,6 +955,57 @@ $('cExport').onclick=()=>{
   const a=el('a',{href:URL.createObjectURL(new Blob(['\ufeff'+lines.join('\n')],{type:'text/csv;charset=utf-8'})),download:'clients-atlas-'+new Date().toISOString().slice(0,10)+'.csv'});
   a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
 };
+
+/* ---------- Offrir une formule (planche 61) ---------- */
+let giftFor=null,giftDur='1y';
+const DURS=[['1m','1 mois'],['3m','3 mois'],['1y','1 an'],['life','À vie'],['date','Choisir une date']];
+function giftRender(){
+  const life=document.querySelector('input[name=gplan]:checked').value==='lifetime';
+  $('gLifeBox').classList.toggle('on',life);$('gPlusBox').classList.toggle('on',!life);
+  $('gDurs').replaceChildren(...DURS.map(([k,l])=>el('span',{className:'chip'+(!life&&k===giftDur?' on':''),textContent:l,
+    onclick:e=>{e.preventDefault();document.querySelector('input[name=gplan][value=plus]').checked=true;giftDur=k;giftRender();}})));
+  $('gDate').hidden=life||giftDur!=='date';
+  $('gCount').textContent=$('gNote').value.length+' / 300';
+  $('gOk').textContent=$('gMail').checked?'🎁 Offrir et envoyer':'🎁 Offrir sans e-mail';
+}
+function openGift(c){
+  giftFor=c;giftDur='1y';
+  $('giftTitle').textContent='Offrir une formule à '+(c.name||c.email||'ce client');
+  $('giftSub').textContent=(c.email||'(sans e-mail)')+' · actuellement '+plan(c).label.replace('🎁 ','');
+  document.querySelector('input[name=gplan][value=lifetime]').checked=true;
+  const d=new Date();d.setDate(d.getDate()+1);$('gDate').min=d.toISOString().slice(0,10);$('gDate').value='';
+  $('gNote').value='';$('gMsg').textContent='';$('gMail').checked=!!c.email;$('gMail').disabled=!c.email;
+  $('gMailLabel').textContent=c.email?'Le prévenir par e-mail ('+(c.phone?.language==='en'?'en anglais':'en français')+', sa langue dans l’app)':'Pas d’adresse e-mail connue : pas d’e-mail';
+  $('gOk').disabled=false;giftRender();$('giftDlg').showModal();
+}
+for(const r of document.querySelectorAll('input[name=gplan]'))r.addEventListener('change',giftRender);
+$('gNote').addEventListener('input',giftRender);$('gMail').addEventListener('change',giftRender);
+$('gCancel').onclick=e=>{e.preventDefault();$('giftDlg').close();};
+$('giftForm').addEventListener('submit',async e=>{
+  e.preventDefault();const c=giftFor;if(!c)return;
+  const life=document.querySelector('input[name=gplan]:checked').value==='lifetime';
+  const body={plan:life?'lifetime':'plus',note:$('gNote').value,email:$('gMail').checked};
+  if(!life){body.duration=giftDur==='date'?$('gDate').value:giftDur;if(!body.duration){$('gMsg').textContent='Choisis une date de fin.';return;}}
+  $('gOk').disabled=true;$('gMsg').textContent='';
+  try{
+    const r=await api('/v1/admin/clients/'+c.id+'/gift',{method:'POST',body});
+    $('giftDlg').close();
+    c.gift={...r.gift,emailed_at:r.gift.emailed_at};
+    renderClients();
+    $('cMsg').className='msg'+(r.email==='failed'?' err':'');
+    $('cMsg').textContent=(life?'Carnet à vie':'Voyage Plus')+' offert à '+(c.email||c.name||'ce client')+
+      (r.email==='sent'?' · e-mail envoyé':r.email==='failed'?' · e-mail non envoyé : '+r.emailError:' · sans e-mail');
+  }catch(err){$('gMsg').textContent=err.message;$('gOk').disabled=false;}
+});
+async function giftAction(c,kind,button){
+  if(kind==='revoke'&&!confirm('Retirer l’offre de '+(c.email||c.name||'ce client')+' ? Aucun e-mail n’est envoyé, rien n’est effacé de son carnet.'))return;
+  button.disabled=true;$('cMsg').className='msg';$('cMsg').textContent='';
+  try{
+    if(kind==='revoke'){await api('/v1/admin/clients/'+c.id+'/gift',{method:'DELETE'});c.gift=null;$('cMsg').textContent='Offre retirée.';}
+    else{await api('/v1/admin/clients/'+c.id+'/gift/email',{method:'POST'});c.gift.emailed_at=new Date().toISOString();$('cMsg').textContent='E-mail renvoyé à '+c.email+'.';}
+    renderClients();
+  }catch(err){$('cMsg').className='msg err';$('cMsg').textContent=err.message;button.disabled=false;}
+}
 
 session?start():showLogin();
 </script>
